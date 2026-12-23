@@ -7,7 +7,14 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
-from .actions import build_action_bank, ensure_action_bank, load_action_bank
+from .actions import (
+    DEFAULT_MAX_ACTION,
+    DEFAULT_MIN_ACTION,
+    DEFAULT_MIN_VISUAL_DIFF,
+    build_action_bank,
+    ensure_action_bank,
+    load_action_bank,
+)
 from .docgen import write_storyboard_documents
 from .matching import (
     load_storyboard,
@@ -218,6 +225,7 @@ def cmd_actions(args: argparse.Namespace) -> int:
         min_action=float(args.min_action),
         max_action=float(args.max_action),
         analysis_fps=float(args.analysis_fps),
+        min_visual_diff=float(args.min_visual_diff),
     )
     print(
         f"动作拆解完成：{bank.get('total_actions', 0)} 个动作 · "
@@ -553,9 +561,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("actions", help="阶段 1：把每条素材拆解成动作单元，留存静帧和剪辑点（不渲染视频）")
     p.add_argument("--project", required=True)
-    p.add_argument("--min-action", type=float, default=0.6, help="自动拆解的最短动作时长（秒，默认 0.6）")
-    p.add_argument("--max-action", type=float, default=8.0, help="自动拆解的最大动作时长（秒，默认 8）")
+    p.add_argument("--min-action", type=float, default=DEFAULT_MIN_ACTION, help=f"自动拆解的最短动作时长（秒，默认 {DEFAULT_MIN_ACTION}）")
+    p.add_argument("--max-action", type=float, default=DEFAULT_MAX_ACTION, help=f"自动拆解的最大动作时长（秒，默认 {DEFAULT_MAX_ACTION}）")
     p.add_argument("--analysis-fps", type=float, default=8.0, help="动作/边界分析采样帧率（默认 8）")
+    p.add_argument("--min-visual-diff", type=float, default=DEFAULT_MIN_VISUAL_DIFF, help=f"相邻静帧的最小视觉差异 0–1，越大切得越少（默认 {DEFAULT_MIN_VISUAL_DIFF}）")
     p.set_defaults(func=cmd_actions)
 
     p = sub.add_parser("search", help="按动作库中的动作单元检索候选（带分数、理由和剪辑点）")

@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 import tempfile
+import threading
 import unittest
+import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
@@ -85,6 +87,64 @@ class WebTests(unittest.TestCase):
             srt = Path(paths["srt"]).read_text(encoding="utf-8")
             self.assertIn("第一镜旁白", srt)
             self.assertIn("00:00:00,000 --> 00:00:02,000", srt)
+
+    def test_rematch_api_returns_expanded_candidate_pool(self) -> None:
+        from precut.actions import (
+            DEFAULT_ANALYSIS_FPS,
+            DEFAULT_MAX_ACTION,
+            DEFAULT_MIN_ACTION,
+            DEFAULT_MIN_VISUAL_DIFF,
+            _action_bank_signature,
+        )
+        from precut.web import build_ui_server
+
+        with local_tempdir() as name:
+            project = make_min_project(Path(name))
+            library = read_json(project / "library.json")
+            actions = []
+            for i in range(12):
+                aid = f"A{i + 1:04d}"
+                actions.append({
+                    "id": aid, "source_id": "M001", "clip_title": "素材一", "filename": "one.mp4",
+                    "index_in_clip": i + 1, "cut_in": i * 2.0, "cut_out": i * 2.0 + 2.0,
+                    "start": i * 2.0, "end": i * 2.0 + 2.0, "duration": 2.0, "keyframe_time": i * 2.0 + 1.0,
+                    "still": f"actions/{aid}/still.jpg", "description": "海浪拍打沙滩",
+                    "annotation_tags": ["海浪"], "auto_tags": [], "tags": ["海浪"],
+                    "label_status": "annotated", "cut_source": "annotated_boundaries",
+                    "visual": {"brightness": 0.5, "warmth": 0.0, "saturation": 0.4, "dominant_colors": []},
+                    "motion": {"mean": 0.01, "peak": 0.02, "level": "中等运动", "relative": 0.5},
+                    "clip_tags": [], "clip_description": "",
+                })
+            write_json(project / "actions" / "action_bank.json", {
+                "schema_version": 1, "tool": "PreCut", "generated_at": "2026-01-01T00:00:00+00:00",
+                "input_signature": _action_bank_signature(library),
+                "settings": {
+                    "min_action": DEFAULT_MIN_ACTION, "max_action": DEFAULT_MAX_ACTION,
+                    "analysis_fps": DEFAULT_ANALYSIS_FPS, "min_visual_diff": DEFAULT_MIN_VISUAL_DIFF,
+                },
+                "total_actions": len(actions), "labeled_action_count": len(actions),
+                "clips": [], "actions": actions, "warnings": [],
+            })
+            server = build_ui_server(project, port=0)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                port = server.server_address[1]
+                request = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/rematch",
+                    data=json.dumps({"text": "海浪", "keywords": ["海浪"], "target_duration": 2.0, "limit": 30}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(request, timeout=5) as response:
+                    data = json.loads(response.read().decode("utf-8"))
+                self.assertEqual(data["total"], 12)
+                self.assertEqual(len(data["candidates"]), 12)
+                self.assertTrue(all(c.get("action_id") for c in data["candidates"]))
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=5)
 
 
 if __name__ == "__main__":

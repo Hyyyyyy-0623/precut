@@ -15,6 +15,7 @@
     localWarnings: [],
     rematch: {},
     currentCandidates: [],
+    candidateLimit: 12,
     libQuery: "",
     libTag: null,
     actionQuery: "",
@@ -137,6 +138,7 @@
     state.shots = clone((data.storyboard && data.storyboard.shots) || []);
     state.localDirty = false;
     state.rematch = {};
+    state.candidateLimit = 12;
     state.viewStage = null;
     recalcLocal();
     const exists = keepSelection && state.shots.some((shot) => shot.id === state.selectedId);
@@ -852,7 +854,8 @@
     </div>
     <div class="shot-matchline"><b>检索依据</b> ${esc(reasonText)}</div>
   </div>
-  <div class="shot-controls" aria-label="调整顺序">
+  <div class="shot-controls" aria-label="调整顺序与更换">
+    <button type="button" class="icon-btn" data-action="swap" data-id="${esc(shot.id)}" title="更换为下一个候选动作" aria-label="更换镜头">↻</button>
     <button type="button" class="icon-btn" data-action="move-up" data-id="${esc(shot.id)}" title="上移镜头" aria-label="上移镜头" ${index === 0 ? "disabled" : ""}>↑</button>
     <button type="button" class="icon-btn" data-action="move-down" data-id="${esc(shot.id)}" title="下移镜头" aria-label="下移镜头" ${index === shots.length - 1 ? "disabled" : ""}>↓</button>
   </div>
@@ -964,7 +967,8 @@
   function renderCandidates() {
     const shot = selectedShot();
     const container = $("#candidateList");
-    if (!shot) { container.innerHTML = ""; return; }
+    const moreBox = $("#candidateMore");
+    if (!shot) { container.innerHTML = ""; moreBox.hidden = true; return; }
     let candidates = state.rematch[shot.id];
     if (!candidates) {
       const match = shot.match || {};
@@ -983,9 +987,11 @@
     state.currentCandidates = candidates;
     if (!candidates.length) {
       container.innerHTML = `<div class="candidate-empty">暂无候选。修改文案后点「按当前文案重新匹配素材」。</div>`;
+      moreBox.hidden = true;
       return;
     }
-    container.innerHTML = candidates.slice(0, 8).map((cand, index) => {
+    const shown = candidates.slice(0, state.candidateLimit);
+    container.innerHTML = shown.map((cand, index) => {
       const score = num(cand.score, 0);
       const isCurrent = sameActionCandidate(cand, {
         action_id: shot.action_id || (shot.match && shot.match.action_id) || null,
@@ -1000,9 +1006,41 @@
     <span class="candidate-meta" title="${esc((cand.reasons || []).join("；"))}">${esc(actionPrefix + cand.clip_id)} · ${num(cand.source_in).toFixed(2)}–${num(cand.source_out).toFixed(2)}s · ${num(cand.duration).toFixed(1)}s${num(cand.shortfall) > 0.05 ? " · ⚠ 动作短于标的" : ""}</span>
   </div>
   <span class="candidate-score${scoreClass}">${score > 0 ? Math.round(score) : "—"}</span>
-  <button type="button" class="candidate-use" data-candidate-index="${index}" ${isCurrent ? "disabled" : ""}>${isCurrent ? "当前" : "使用"}</button>
+  <button type="button" class="candidate-use" data-candidate-index="${index}" ${isCurrent ? "disabled" : ""}>${isCurrent ? "当前" : "更换"}</button>
 </div>`;
     }).join("");
+    const hasMore = candidates.length > shown.length;
+    moreBox.hidden = !hasMore;
+    if (hasMore) {
+      $("#moreCandidatesBtn").textContent = `显示更多候选（已显示 ${shown.length} / ${candidates.length}）`;
+    }
+  }
+
+  function swapCandidate() {
+    const shot = selectedShot();
+    if (!shot) { toast("请先选中一个镜头，再点击更换。", true); return; }
+    if (!beginEdit()) return;
+    const candidates = state.currentCandidates || [];
+    if (candidates.length < 2) {
+      toast("当前候选不足 2 个，请先点「按当前文案重新匹配素材」。", true);
+      return;
+    }
+    const current = {
+      action_id: shot.action_id || (shot.match && shot.match.action_id) || null,
+      clip_id: shot.source_id, source_in: shot.source_in, source_out: shot.source_out,
+    };
+    let index = candidates.findIndex((c) => sameActionCandidate(c, current));
+    if (index < 0) index = 0;
+    for (let tries = 0; tries < candidates.length; tries++) {
+      index = (index + 1) % candidates.length;
+      const cand = candidates[index];
+      if (!sameActionCandidate(cand, current)) {
+        applyCandidate(cand);
+        toast(`已更换为第 ${index + 1}/${candidates.length} 个候选：${cand.action_id || cand.clip_id} · ${cand.clip_title || ""}`);
+        return;
+      }
+    }
+    toast("没有可更换的其他候选。", true);
   }
 
   function currentClip(shot) { return libraryMap().get(shot.source_id); }
@@ -1023,12 +1061,13 @@
       score: num(cand.score, 0), reasons: cand.reasons || ["手动采用候选素材"], origin: "auto",
       action_id: cand.action_id || null, action_label: cand.action_label || null,
       segment_id: cand.segment_id || cand.action_id || null, shortfall: num(cand.shortfall, 0), note: cand.note || "",
-      alternatives: remaining.slice(0, 5).map((c) => clone(c)),
+      alternatives: remaining.slice(0, 30).map((c) => clone(c)),
     };
     shot.thumb_url = cand.action_id ? `/actions/still/${cand.action_id}` : `/media/thumb/${cand.clip_id}`;
-    delete state.rematch[shot.id];
+    // Keep the full candidate pool for one-click swapping without re-querying.
+    state.rematch[shot.id] = candidates;
     afterEdit({ rerenderInspector: true });
-    toast(`已采用${cand.action_id ? ` 动作 ${cand.action_id}（${cand.clip_id}）` : ` ${cand.clip_id}`} · ${cand.clip_title || ""}`);
+    toast(`已采用${cand.action_id ? ` 动作 ${cand.action_id}（${cand.clip_id}）` : ` ${cand.clip_id}`} · ${cand.clip_title || ""}，可点「换一个」继续更换`);
   }
 
   // ── Render: final result ────────────────────────────────────────────
@@ -1307,17 +1346,19 @@
           target_duration: num(shot.target_duration, 3),
           used_clip_ids: otherUsed,
           used_action_ids: otherUsedActions,
+          limit: 100,
         },
       });
       setBusy(false, "", "");
       const candidates = data.candidates || [];
       if (!candidates.length) { toast("没有检索到候选素材，请补充素材库或修改文案。", true); return; }
+      state.candidateLimit = 12;
       state.rematch[shot.id] = candidates;
       renderCandidates();
       state.currentCandidates = candidates;
       const chosen = candidates[0];
       applyCandidate(chosen);
-      toast(`已匹配到动作 ${chosen.action_id || "—"} · ${chosen.clip_title}（匹配 ${Math.round(num(chosen.score))}），记得保存。`);
+      toast(`已匹配到动作 ${chosen.action_id || "—"} · ${chosen.clip_title}（匹配 ${Math.round(num(chosen.score))}），共 ${candidates.length} 个候选可一键更换，记得保存。`);
     } catch (err) {
       setBusy(false, "", "");
       toast(`重新匹配失败：${err.message}`, true);
@@ -1560,6 +1601,11 @@
     $("#duplicateBtn").addEventListener("click", duplicateSelected);
     $("#deleteBtn").addEventListener("click", deleteSelected);
     $("#rematchBtn").addEventListener("click", rematchSelected);
+    $("#swapCandidateBtn").addEventListener("click", swapCandidate);
+    $("#moreCandidatesBtn").addEventListener("click", () => {
+      state.candidateLimit = (state.candidateLimit || 12) + 12;
+      renderCandidates();
+    });
     $("#focusResetBtn").addEventListener("click", () => {
       const shot = selectedShot();
       if (!shot || !beginEdit()) return;
@@ -1581,7 +1627,13 @@
       const actionBtn = event.target.closest("[data-action]");
       if (actionBtn) {
         event.stopPropagation();
-        moveShot(actionBtn.dataset.id, actionBtn.dataset.action === "move-up" ? -1 : 1);
+        const action = actionBtn.dataset.action;
+        if (action === "swap") {
+          selectShot(actionBtn.dataset.id, { seek: true, scroll: true });
+          swapCandidate();
+          return;
+        }
+        moveShot(actionBtn.dataset.id, action === "move-up" ? -1 : 1);
         return;
       }
       const card = event.target.closest(".shot-card");

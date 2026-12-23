@@ -28,6 +28,15 @@ from .util import (
 )
 
 
+# Action splitting defaults are deliberately conservative: a still is only
+# produced when the picture changes enough to be a different shot/beat. Small
+# hand/head movements or handheld jitter should stay inside one action unit.
+DEFAULT_MIN_ACTION = 1.5
+DEFAULT_MAX_ACTION = 10.0
+DEFAULT_ANALYSIS_FPS = 8.0
+DEFAULT_MIN_VISUAL_DIFF = 0.10
+
+
 def _features_for_clip(clip: dict[str, Any], *, analysis_fps: float = 8.0) -> dict[str, Any]:
     path = Path(clip["path"])
     if not path.is_file():
@@ -76,6 +85,7 @@ def _features_for_clip(clip: dict[str, Any], *, analysis_fps: float = 8.0) -> di
         "times": times,
         "motion": motion,
         "motion_smooth": motion_smooth,
+        "hist": hist,
         "hist_diff": hist_diff,
         "frames": frames,
         "brightness": brightness,
@@ -84,17 +94,57 @@ def _features_for_clip(clip: dict[str, Any], *, analysis_fps: float = 8.0) -> di
     }
 
 
+def _frame_contrast(features: dict[str, Any], time_a: float, time_b: float) -> float:
+    """Normalized visual difference between two analysis frames (0..1)."""
+    times = features["times"]
+    frames = features.get("frames")
+    if frames is None or len(times) == 0:
+        return 0.0
+    ia = int(np.argmin(np.abs(times - float(time_a))))
+    ib = int(np.argmin(np.abs(times - float(time_b))))
+    fa = frames[ia].astype(np.float32) / 255.0
+    fb = frames[ib].astype(np.float32) / 255.0
+    pixel_diff = float(np.mean(np.abs(fa - fb)))
+    hist = features.get("hist")
+    if hist is not None:
+        hist_diff = float(0.5 * np.abs(hist[ia] - hist[ib]).sum(axis=0).mean())
+    else:
+        hist_diff = float(features["hist_diff"][max(ia, ib)]) if "hist_diff" in features else 0.0
+    bright = features.get("brightness")
+    bright_diff = abs(float(bright[ia]) - float(bright[ib])) if bright is not None else 0.0
+    return max(pixel_diff, 0.8 * hist_diff, 0.8 * bright_diff)
+
+
+def _boundary_visual_contrast(features: dict[str, Any], t: float, *, window: float = 0.35) -> float:
+    """Compare representative frames across a proposed boundary.
+
+    When no decoded frames are provided (e.g. tests passing only motion
+    curves), skip the visual gate so the legacy motion-based proposal still
+    works.
+    """
+    if features.get("frames") is None:
+        return float("inf")
+    times = features["times"]
+    if len(times) < 2:
+        return float("inf")
+    half = min(window, max(0.05, (float(times[-1]) - float(times[0])) * 0.05))
+    return _frame_contrast(features, float(t) - half, float(t) + half)
+
+
 def detect_action_boundaries(
     features: dict[str, Any],
     duration: float,
     *,
-    min_action: float = 0.6,
-    max_action: float = 8.0,
+    min_action: float = DEFAULT_MIN_ACTION,
+    max_action: float = DEFAULT_MAX_ACTION,
+    min_visual_diff: float = DEFAULT_MIN_VISUAL_DIFF,
 ) -> list[float]:
-    """Propose temporal action units from scene cuts and quiet motion valleys.
+    """Propose temporal action units from scene cuts and pronounced motion valleys.
 
-    This is a conservative, deterministic motion-based *proposal*. Semantic
-    action names always come from visual annotation (or an Agent/user review).
+    A candidate boundary is only accepted when the frames on both sides differ
+    visibly (`min_visual_diff`), so small movements and handheld jitter do not
+    produce near-duplicate stills. Semantic action names always come from
+    visual annotation (or an Agent/user review).
     """
     duration = float(duration)
     if duration <= max(0.05, min_action * 1.15):
@@ -107,10 +157,13 @@ def detect_action_boundaries(
         return [0.0, round(duration, 3)]
     fps = float(features["fps"])
 
-    # Hard scene cuts: spikes in colour histogram difference.
+    def visible(t: float) -> bool:
+        return _boundary_visual_contrast(features, t) >= float(min_visual_diff)
+
+    # Hard scene cuts: strong spikes in colour histogram difference.
     median = float(np.median(hd))
     mad = float(np.median(np.abs(hd - median)))
-    cut_threshold = max(0.22, median + 5.0 * max(mad, 0.008))
+    cut_threshold = max(0.32, median + 6.5 * max(mad, 0.010))
     peaks: list[int] = []
     for i in range(2, n - 2):
         if hd[i] >= cut_threshold and hd[i] >= hd[i - 1] and hd[i] >= hd[i + 1]:
@@ -119,6 +172,8 @@ def detect_action_boundaries(
     for i in sorted(peaks, key=lambda idx: float(hd[idx]), reverse=True):
         t = float(times[i])
         if t - min_action * 0.7 < 0 or duration - t < min_action * 0.7:
+            continue
+        if not visible(t):
             continue
         if all(abs(t - other) >= min_action * 0.8 for other in scene_times):
             scene_times.append(t)
@@ -134,9 +189,10 @@ def detect_action_boundaries(
         vals = sm[idx]
         q20, q85 = np.percentile(vals, [20, 85])
         candidates: list[float] = []
-        if q85 - q20 >= 0.006:
-            quiet = vals <= q20 + 0.25 * (q85 - q20)
-            min_run = max(1, int(round(0.12 * fps)))
+        # Require a pronounced energy swing before even looking for valleys.
+        if q85 - q20 >= 0.018 and q85 >= 0.008:
+            quiet = vals <= q20 + 0.18 * (q85 - q20)
+            min_run = max(2, int(round(0.20 * fps)))
             i = 0
             while i < len(quiet):
                 if not quiet[i]:
@@ -147,7 +203,7 @@ def detect_action_boundaries(
                     j += 1
                 if j - i + 1 >= min_run:
                     t_mid = float((times[idx[i]] + times[idx[j]]) / 2.0)
-                    if t_mid - start >= min_action * 0.85 and end - t_mid >= min_action * 0.85:
+                    if t_mid - start >= min_action * 0.85 and end - t_mid >= min_action * 0.85 and visible(t_mid):
                         candidates.append(t_mid)
                 i = j + 1
         chosen: list[float] = []
@@ -156,7 +212,7 @@ def detect_action_boundaries(
                 continue
             if not chosen or t - chosen[-1] >= min_action * 0.9:
                 chosen.append(t)
-        # Cap overly long continuous shots: split near equal targets at a local motion minimum.
+        # Cap overly long continuous shots, but only at a visibly distinct moment.
         extra: list[float] = []
         segments = [start] + chosen + [end]
         for a, b in zip(segments, segments[1:]):
@@ -169,11 +225,14 @@ def detect_action_boundaries(
                 lo = max(a + min_action * 0.6, target - 0.6)
                 hi = min(b - min_action * 0.6, target + 0.6)
                 mask = (times >= lo) & (times <= hi)
-                if mask.any():
-                    options = np.where(mask)[0]
-                    t = float(times[options[int(np.argmin(sm[options]))]])
-                else:
-                    t = target
+                options = np.where(mask)[0]
+                if not len(options):
+                    continue
+                # Prefer a quiet moment whose surrounding frames are visibly different.
+                ranked = sorted(options, key=lambda o: (0 if _frame_contrast(features, times[o] - 0.35, times[o] + 0.35) >= float(min_visual_diff) else 1, float(sm[o])))
+                t = float(times[ranked[0]])
+                if not visible(t):
+                    continue
                 if all(abs(t - x) >= min_action * 0.55 for x in chosen + extra):
                     extra.append(t)
         return sorted(chosen + extra)
@@ -184,7 +243,8 @@ def detect_action_boundaries(
             continue
         inside.extend(split_shot(a, b))
 
-    bounds = [0.0] + [round(t, 3) for t in sorted(inside)] + [round(duration, 3)]
+    # Hard scene cuts are boundaries themselves, not just search delimiters.
+    bounds = [0.0] + [round(t, 3) for t in sorted(set(inside + scene_times))] + [round(duration, 3)]
     clean = [0.0]
     for b in bounds[1:-1]:
         if b - clean[-1] >= min_action * 0.55 and duration - b >= min_action * 0.55:
@@ -413,9 +473,10 @@ def load_action_bank(project_dir: Path) -> dict[str, Any] | None:
 def build_action_bank(
     project_dir: Path,
     *,
-    min_action: float = 0.6,
-    max_action: float = 8.0,
-    analysis_fps: float = 8.0,
+    min_action: float = DEFAULT_MIN_ACTION,
+    max_action: float = DEFAULT_MAX_ACTION,
+    analysis_fps: float = DEFAULT_ANALYSIS_FPS,
+    min_visual_diff: float = DEFAULT_MIN_VISUAL_DIFF,
 ) -> dict[str, Any]:
     """Split every clip into action units, save stills and cut points, then index them."""
     project_dir = Path(project_dir).resolve()
@@ -425,6 +486,8 @@ def build_action_bank(
         raise PreCutError("素材库为空，无法拆解动作。请先扫描素材。")
     if min_action <= 0.1 or max_action < min_action or analysis_fps < 2:
         raise PreCutError("动作拆解参数无效：需要 0.1<min_action≤max_action，analysis_fps≥2。")
+    if not 0.0 <= min_visual_diff <= 1.0:
+        raise PreCutError("min_visual_diff 须在 0–1 之间（静帧最小视觉差异）。")
     bank_dir = project_dir / "actions"
     # Only the generated folder is replaced; nothing outside the project is touched.
     if bank_dir.exists():
@@ -471,7 +534,10 @@ def build_action_bank(
             intervals = [(0.0, duration, None)]
             method = "fallback_whole_clip"
         else:
-            bounds = detect_action_boundaries(features, duration, min_action=min_action, max_action=max_action)
+            bounds = detect_action_boundaries(
+                features, duration,
+                min_action=min_action, max_action=max_action, min_visual_diff=min_visual_diff,
+            )
             intervals = [(bounds[i], bounds[i + 1], None) for i in range(len(bounds) - 1)]
             method = "auto_motion_scene"
         valid_intervals = []
@@ -502,6 +568,23 @@ def build_action_bank(
         if not valid_intervals:
             valid_intervals.append((0.0, duration, {}, round(duration / 2, 3), {"motion": {"mean": 0.0, "peak": 0.0, "level": "未知"}, "visual": {"brightness": 0.5, "warmth": 0.0, "saturation": 0.3, "dominant_colors": []}, "auto_tags": []}))
             method = "fallback_whole_clip"
+
+        # Merge adjacent auto-proposed actions whose representative frames are
+        # visually near-identical. Annotated boundaries are user intent and
+        # are never merged.
+        if method == "auto_motion_scene" and features is not None and min_visual_diff > 0 and len(valid_intervals) > 1:
+            merged: list[tuple[float, float, dict[str, Any], float, dict[str, Any]]] = [valid_intervals[0]]
+            for interval in valid_intervals[1:]:
+                prev = merged[-1]
+                if _frame_contrast(features, prev[3], interval[3]) < float(min_visual_diff):
+                    a = prev[0]
+                    b = interval[1]
+                    keyframe = _choose_keyframe(features, a, b)
+                    visuals = _action_visuals(features, a, b, keyframe)
+                    merged[-1] = (a, b, {}, keyframe, visuals)
+                else:
+                    merged.append(interval)
+            valid_intervals = merged
 
         # Use relative motion rank inside the clip so the matcher can prefer
         # "active" vs "quiet" actions without absolute thresholds guessing.
@@ -639,7 +722,7 @@ def build_action_bank(
         "tool": "PreCut",
         "generated_at": now_iso(),
         "input_signature": _action_bank_signature({**library, "clips": library.get("clips", [])}),
-        "settings": {"min_action": min_action, "max_action": max_action, "analysis_fps": analysis_fps},
+        "settings": {"min_action": min_action, "max_action": max_action, "analysis_fps": analysis_fps, "min_visual_diff": min_visual_diff},
         "total_actions": len(actions),
         "labeled_action_count": sum(1 for a in actions if a["label_status"] == "annotated"),
         "clips": clip_summaries,
@@ -657,14 +740,35 @@ def build_action_bank(
     return bank
 
 
-def ensure_action_bank(project_dir: Path, *, force: bool = False) -> dict[str, Any]:
+def ensure_action_bank(
+    project_dir: Path,
+    *,
+    force: bool = False,
+    min_action: float = DEFAULT_MIN_ACTION,
+    max_action: float = DEFAULT_MAX_ACTION,
+    analysis_fps: float = DEFAULT_ANALYSIS_FPS,
+    min_visual_diff: float = DEFAULT_MIN_VISUAL_DIFF,
+) -> dict[str, Any]:
     project_dir = Path(project_dir).resolve()
     library = load_library(project_dir)
     signature = _action_bank_signature(library)
     bank = load_action_bank(project_dir)
-    if not force and bank and bank.get("input_signature") == signature:
+    settings = (bank.get("settings") or {}) if bank else {}
+    same_settings = (
+        float(settings.get("min_action", DEFAULT_MIN_ACTION)) == float(min_action)
+        and float(settings.get("max_action", DEFAULT_MAX_ACTION)) == float(max_action)
+        and float(settings.get("analysis_fps", DEFAULT_ANALYSIS_FPS)) == float(analysis_fps)
+        and float(settings.get("min_visual_diff", 0.0)) == float(min_visual_diff)
+    )
+    if not force and bank and bank.get("input_signature") == signature and same_settings:
         return bank
-    return build_action_bank(project_dir)
+    return build_action_bank(
+        project_dir,
+        min_action=min_action,
+        max_action=max_action,
+        analysis_fps=analysis_fps,
+        min_visual_diff=min_visual_diff,
+    )
 
 
 def write_action_bank_documents(project_dir: Path, bank: dict[str, Any] | None = None) -> dict[str, str]:

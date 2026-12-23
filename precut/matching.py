@@ -8,7 +8,7 @@ from typing import Any
 
 from .media import validate_settings
 from .actions import ensure_action_bank
-from .scriptparse import extract_keywords, load_script, query_tokens
+from .scriptparse import _dedupe_shots, extract_keywords, load_script, query_tokens
 from .util import (
     PreCutError,
     clamp,
@@ -22,7 +22,7 @@ from .util import (
 
 
 WEAK_SCORE_THRESHOLD = 12.0
-MATCH_ALTERNATIVE_LIMIT = 5
+MATCH_ALTERNATIVE_LIMIT = 24
 
 # Query-side visual vocabulary.  The set is deliberately small, transparent
 # and bilingual: it bridges common Chinese script wording to the semantic tags
@@ -267,6 +267,9 @@ def rank_actions(
     exclude_clip_id: str | None = None,
     used_action_ids: list[str] | set[str] | None = None,
     used_clip_ids: list[str] | set[str] | None = None,
+    reuse_action_penalty: float = 30.0,
+    reuse_clip_penalty: float = 6.0,
+    offset: int = 0,
 ) -> list[dict[str, Any]]:
     """Rank action units (not whole clips) for one script shot."""
     actions = action_bank.get("actions") or []
@@ -294,15 +297,16 @@ def rank_actions(
         candidate = _score_action(action, clip, text=text, keywords=keywords or [], target_duration=target, active_groups=active_groups)
         reuse_penalty = 0.0
         if aid in used_actions:
-            reuse_penalty += 30.0
+            reuse_penalty += float(reuse_action_penalty)
         if cid in used_clips and aid not in used_actions:
-            reuse_penalty += 6.0
+            reuse_penalty += float(reuse_clip_penalty)
         candidate["reuse_penalty"] = reuse_penalty
         candidate["rank_score"] = round(float(candidate["rank_score"]) - reuse_penalty, 2)
         candidate["previously_used"] = aid in used_actions or cid in used_clips
         candidates.append(candidate)
     candidates.sort(key=lambda c: (-float(c["rank_score"]), -float(c["score"]), str(c.get("clip_id")), float(c.get("source_in") or 0.0)))
-    return candidates[: max(1, int(limit))]
+    start = max(0, int(offset))
+    return candidates[start : start + max(1, int(limit))]
 
 
 def _compact_action_candidate(candidate: dict[str, Any]) -> dict[str, Any]:
@@ -537,10 +541,18 @@ def build_storyboard(project_dir: Path, *, script: dict[str, Any] | None = None)
     action_bank = ensure_action_bank(project_dir)
     script = script or load_script(project_dir)
     settings = validate_settings(project.get("settings") or {})
+    script_shots = _dedupe_shots(copy.deepcopy(script["shots"]), [])
+    action_count = len(action_bank.get("actions") or [])
+    # When the action bank is small relative to the shot count, avoid forcing
+    # unrelated unused actions just to minimize reuse; keep semantic relevance
+    # first and still spread usage where alternatives exist.
+    scarce = action_count < len(script_shots) * 1.2
+    reuse_action_penalty = 8.0 if scarce else 30.0
+    reuse_clip_penalty = 2.0 if scarce else 6.0
     shots: list[dict[str, Any]] = []
     used_actions: set[str] = set()
     used_clips: set[str] = set()
-    for index, script_shot in enumerate(script["shots"], start=1):
+    for index, script_shot in enumerate(script_shots, start=1):
         keywords = [str(k) for k in script_shot.get("keywords") or []]
         target = float(script_shot.get("target_duration") or 3.0)
         ranked = rank_actions(
@@ -549,9 +561,11 @@ def build_storyboard(project_dir: Path, *, script: dict[str, Any] | None = None)
             text=script_shot.get("text", ""),
             keywords=keywords,
             target_duration=target,
-            limit=100,
+            limit=max(100, action_count),
             used_action_ids=used_actions,
             used_clip_ids=used_clips,
+            reuse_action_penalty=reuse_action_penalty,
+            reuse_clip_penalty=reuse_clip_penalty,
         )
         if not ranked:
             raise PreCutError(f"没有可用素材匹配 {script_shot['id']}，请检查素材库。")
@@ -636,7 +650,7 @@ def _coerce_match(value: Any, previous_source: str | None = None) -> dict[str, A
     reasons = [str(x)[:180] for x in value.get("reasons", [])][:6] if isinstance(value.get("reasons"), list) else []
     alternatives: list[dict[str, Any]] = []
     if isinstance(value.get("alternatives"), list):
-        for candidate in value["alternatives"][:10]:
+        for candidate in value["alternatives"][: MATCH_ALTERNATIVE_LIMIT + 6]:
             if isinstance(candidate, dict) and candidate.get("clip_id"):
                 alternatives.append(copy.deepcopy(candidate))
     result = {

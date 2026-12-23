@@ -16,7 +16,7 @@
 {
   "schema_version": 1, "tool": "PreCut", "generated_at": "ISO-8601",
   "input_signature": "sha256(library id/path/duration/segments)",
-  "settings": {"min_action": 0.6, "max_action": 8.0, "analysis_fps": 8.0},
+  "settings": {"min_action": 1.5, "max_action": 10.0, "analysis_fps": 8.0, "min_visual_diff": 0.10},
   "total_actions": 24, "labeled_action_count": 24,
   "clips": [
     {"source_id": "M001", "clip_title": "合成演示｜城市日出", "action_ids": ["A0001", "A0002", "A0003"], "action_count": 3, "cut_source": "annotated_boundaries"}
@@ -135,7 +135,7 @@ v1.2 在 v1.1 基础上每镜新增 `action_id`、`action_still`，`match.action
 - `outputs.action_bank`（`/actions/action_bank.html`）、`outputs.action_bank_csv`（`/download/action_bank.csv`）；`storyboard_image`、`storyboard_doc` 等保留。
 - `storyboard.shots[i]` 有 `action_id/action_still`，`summary.long_count`，`warnings` 含长于标的提示。
 - `status_summary.actions = {total,labeled}`（CLI `status` 用）。
-- `/api/rematch` body：`text, keywords, target_duration, used_clip_ids?, used_action_ids?` → `{ok:true, candidates:[动作候选]}`（自动 `ensure_action_bank`）。`/api/search?q=&limit=` 也同样按动作候选返回（query 空时为空）。
+- `/api/rematch` body：`text, keywords, target_duration, used_clip_ids?, used_action_ids?, limit?（默认 30，最大 100）, offset?` → `{ok:true, candidates:[动作候选], total, limit, offset}`（自动 `ensure_action_bank`）。`/api/search?q=&limit=`（默认 30，最大 100）也同样按动作候选返回（query 空时为空）。
 - 动作库静态路由（仅项目检阅台）：`GET /actions/action_bank.html`；`GET /actions/{still|strip|start|end}/A####`（jpg）；`GET /download/action_bank.csv|action_bank.json`。仍只绑定 `127.0.0.1`。
 - 现有阶段路由与门禁同 v1.1：`POST /api/save`、`/api/stage1/confirm`、`/api/preview`、`/api/confirm`、`/api/reject`；各读端点 `/api/state`、`/api/poll` 等。
 

@@ -47,6 +47,27 @@ class ActionBankTests(unittest.TestCase):
         self.assertGreaterEqual(len(bounds) - 1, 3)
         self.assertTrue(all(bounds[i + 1] - bounds[i] >= 0.35 for i in range(len(bounds) - 1)))
 
+    def test_detect_action_boundaries_requires_visible_difference(self) -> None:
+        fps = 8.0
+        n = 64
+        times = np.arange(n, dtype=np.float32) / fps
+        frames = np.full((n, 54, 96, 3), 120, dtype=np.uint8)
+        frames[32:] = 124  # a tiny change that must not create a new still
+        motion = np.full(n, 0.03, dtype=np.float32)
+        motion[(times >= 2.5) & (times < 5.0)] = 0.001
+        features = {
+            "fps": fps, "times": times, "motion_smooth": motion,
+            "hist_diff": np.zeros(n, dtype=np.float32), "frames": frames,
+            "hist": np.zeros((n, 3, 8), dtype=np.float32),
+            "brightness": np.full(n, 0.5, dtype=np.float32),
+        }
+        bounds = detect_action_boundaries(features, 8.0, min_action=1.0, max_action=8.0, min_visual_diff=0.10)
+        self.assertEqual(bounds, [0.0, 8.0])
+        # A clear visual change near the same valley is accepted.
+        frames[32:] = 220
+        bounds2 = detect_action_boundaries(features, 8.0, min_action=1.0, max_action=8.0, min_visual_diff=0.10)
+        self.assertTrue(any(3.5 < b < 4.5 for b in bounds2[1:-1]), bounds2)
+
     @staticmethod
     def _make_clip(source: Path, name: str = "action.mp4", duration: float = 2.0) -> None:
         run_process(

@@ -367,20 +367,45 @@ def _extract_keywords_from_block(text: str) -> tuple[list[str], str]:
     return list(dict.fromkeys(keywords)), _normalized(text)
 
 
+_SHOT_MARKER = re.compile(
+    r"^\s*(?:#{2,6}\s*)?"
+    r"(?:"
+    r"(?:镜头|分镜|Shot|Scene)\s*#?\s*(\d{1,4})"
+    r"|\[?\s*(?:S|SHOT|SCENE)\s*[-#]?\s*(\d{1,4})\s*[\]】)）]?"
+    r"|\[(\d{1,4})\]"
+    r"|(\d{1,4})\s*[|｜.、)]"
+    r")"
+    r"(?=\s|$|[：:|｜\-—])",
+    re.IGNORECASE,
+)
+
+
+def _parse_line_shot_marker(line: str) -> tuple[str | None, str]:
+    """Split an explicit shot number from the rest of a line."""
+    match = _SHOT_MARKER.match(str(line or ""))
+    if not match:
+        return None, str(line or "")
+    number = next(g for g in match.groups() if g is not None)
+    marker = match.group(0).strip().lstrip("#").strip()
+    remainder = re.sub(r"^[\s|｜:：\-—]+", "", str(line or "")[match.end() :]).strip()
+    return marker, remainder
+
+
 def _heading_parse(line: str) -> dict[str, Any]:
     raw = line.strip()
-    raw = re.sub(r"^#{2,6}\s*", "", raw).strip().rstrip("#").strip()
-    parts = [p.strip() for p in re.split(r"\s*[|｜]\s*", raw) if p.strip()]
+    marker, remainder = _parse_line_shot_marker(raw)
+    remainder = re.sub(r"^#{2,6}\s*", "", remainder).strip().rstrip("#").strip()
+    parts = [p.strip() for p in re.split(r"\s*[|｜]\s*", remainder) if p.strip()]
     title_parts: list[str] = []
     keywords: list[str] = []
     duration: float | None = None
-    marker: str | None = None
+    inline_body = ""
     for part in parts:
         cleaned = part.strip()
         if re.fullmatch(r"(?:S|SHOT|SCENE)?\s*-?\s*\d{1,4}", cleaned, re.IGNORECASE) or re.fullmatch(
             r"(?:镜头|分镜)\s*#?\s*\d{1,4}", cleaned
         ):
-            marker = cleaned
+            marker = marker or cleaned
             continue
         kw = re.match(r"^(?:关键词|关键字|tags?|keywords?)\s*[:：]\s*(.+)$", cleaned, re.IGNORECASE)
         if kw:
@@ -395,15 +420,42 @@ def _heading_parse(line: str) -> dict[str, Any]:
                 duration = value
                 continue
         title_parts.append(cleaned)
+    # "镜头1：城市在晨光里醒来。" / "S01 城市在晨光里醒来。" carries its body
+    # on the same line; never duplicate it as both heading and body. A short
+    # title like "S01 街角" stays a heading.
+    if marker and "|" not in remainder and "｜" not in remainder and len(title_parts) == 1:
+        candidate = title_parts[0]
+        m = _SHOT_MARKER.match(raw)
+        after_marker = raw[m.end() :].lstrip() if m else ""
+        colon_body = after_marker.startswith(("：", ":")) and len(candidate) >= 6
+        prose_body = len(candidate) >= 8 and any(ch in candidate for ch in "，。！？,.!?；;")
+        if (colon_body or prose_body) and not re.match(
+            r"^(?:关键词|关键字|时长|duration|tags?|keywords?)\s*[:：]", candidate, re.IGNORECASE
+        ):
+            inline_body = candidate
+            title_parts = []
     heading = " · ".join(title_parts) if title_parts else ""
-    return {"heading": heading, "keywords": keywords, "duration": duration, "marker": marker, "raw": raw}
+    shot_number = None
+    if marker:
+        digits = re.search(r"\d{1,4}", marker)
+        shot_number = int(digits.group(0)) if digits else None
+    return {
+        "heading": heading,
+        "keywords": keywords,
+        "duration": duration,
+        "marker": marker,
+        "shot_number": shot_number,
+        "inline_body": inline_body,
+        "raw": raw,
+    }
 
 
 def _is_shot_heading(line: str) -> bool:
     stripped = line.strip()
-    if re.match(r"^#{2,6}\s+\S", stripped):
+    marker, _ = _parse_line_shot_marker(stripped)
+    if marker:
         return True
-    if re.match(r"^(?:镜头|分镜|Shot)\s*#?\s*\d{1,4}\s*(?:[：:|｜\-—]|$)", stripped, re.IGNORECASE):
+    if re.match(r"^#{2,6}\s+\S", stripped):
         return True
     return False
 
@@ -439,6 +491,71 @@ def _narration_from_text(text: str) -> str:
     return cleaned.strip()
 
 
+_SHOT_MARKER_CANON = re.compile(
+    r"^\s*(?:#{2,6}\s*)?(?:[\[【(（]?\s*(?:S|SHOT|SCENE|镜头|分镜)?\s*[-#]?\s*\d{1,4}\s*[\]】)）]?(?:[：:|｜\-—]+\s*)?)",
+    re.IGNORECASE,
+)
+_PUNCT_STRIP = re.compile(r"[\s，。！？、；：,.!?;:|｜\-—()（）\[\]【】\"'“”‘’…]+")
+
+
+def _shot_content_key(text: str) -> str:
+    cleaned = _SHOT_MARKER_CANON.sub("", str(text or ""))
+    return _PUNCT_STRIP.sub("", cleaned).lower()
+
+
+def _marker_number(marker: Any) -> int | None:
+    if marker is None:
+        return None
+    digits = re.search(r"\d{1,4}", str(marker))
+    return int(digits.group(0)) if digits else None
+
+
+def _dedupe_shots(shots: list[dict[str, Any]], warnings: list[str]) -> list[dict[str, Any]]:
+    """Keep one shot per explicit shot number and per distinct body text."""
+    kept: list[dict[str, Any]] = []
+    for shot in shots:
+        key = _shot_content_key(shot.get("text") or shot.get("heading") or "")
+        number = _marker_number(shot.get("marker") or shot.get("shot_number"))
+        duplicate_idx = None
+        same_number = False
+        for idx, existing in enumerate(kept):
+            existing_number = _marker_number(existing.get("marker") or existing.get("shot_number"))
+            existing_key = existing.get("_content_key", "")
+            if number is not None and existing_number is not None and number == existing_number:
+                duplicate_idx = idx
+                same_number = True
+                break
+            if key and existing_key and (key == existing_key or (len(key) >= 8 and len(existing_key) >= 8 and (key in existing_key or existing_key in key))):
+                duplicate_idx = idx
+                break
+        if duplicate_idx is not None:
+            existing = kept[duplicate_idx]
+            if same_number and key and key != existing.get("_content_key", ""):
+                # Same shot number written twice: merge distinct beats, never
+                # repeat the same sentence inside one shot.
+                existing_lines = [s.strip() for s in existing.get("text", "").splitlines() if s.strip()]
+                new_lines = [s.strip() for s in str(shot.get("text") or "").splitlines() if s.strip()]
+                merged = existing_lines + [line for line in new_lines if _shot_content_key(line) not in {_shot_content_key(x) for x in existing_lines}]
+                existing["text"] = "\n".join(merged)
+                existing["narration"] = _narration_from_text(existing["text"])
+                existing["keywords"] = list(dict.fromkeys((existing.get("keywords") or []) + (shot.get("keywords") or [])))[:16]
+                existing["_content_key"] = _shot_content_key(existing["text"])
+            warnings.append(
+                f"{shot['id']} 与 {existing['id']} 的"
+                + ("分镜号重复，已合并" if same_number else "分镜正文重复，已去除")
+                + "。"
+            )
+            continue
+        shot = dict(shot)
+        shot["_content_key"] = key
+        kept.append(shot)
+    for index, shot in enumerate(kept, start=1):
+        shot.pop("_content_key", None)
+        shot["id"] = f"S{index:03d}"
+        shot["order"] = index
+    return kept
+
+
 def _make_shot(
     index: int,
     *,
@@ -451,6 +568,8 @@ def _make_shot(
     raw: str,
     default_duration: float | None,
     chars_per_second: float,
+    marker: str | None = None,
+    shot_number: int | None = None,
 ) -> dict[str, Any]:
     if not text:
         text = heading
@@ -468,6 +587,8 @@ def _make_shot(
     return {
         "id": f"S{index:03d}",
         "order": index,
+        "marker": marker,
+        "shot_number": shot_number,
         "heading": heading.strip(),
         "text": text,
         "narration": _narration_from_text(text),
@@ -532,7 +653,8 @@ def parse_script(
                 if current_heading is not None:
                     blocks.append({"heading": current_heading, "lines": current_lines, "raw": "\n".join(raw_lines)})
                 current_heading = _heading_parse(line)
-                current_lines = []
+                inline_body = current_heading.get("inline_body") or ""
+                current_lines = [inline_body] if inline_body else []
                 raw_lines = [line]
             else:
                 if current_heading is None:
@@ -571,10 +693,16 @@ def parse_script(
                 joined = " ".join(cleaned_lines) if len(cleaned_lines) <= 1 else " ".join(cleaned_lines)
                 if not joined:
                     continue
-                if split_mode in {"auto", "sentence"}:
-                    pieces = _split_sentences(joined) if (split_mode == "sentence" or len(cleaned_lines) == 1) else [joined]
-                    if not pieces:
-                        pieces = [joined]
+                if split_mode == "auto":
+                    # Auto mode extracts every distinct beat: split multi-line
+                    # paragraphs by line, then by sentence-ending punctuation.
+                    pieces: list[str] = []
+                    for line_text in cleaned_lines:
+                        pieces.extend(_split_sentences(line_text) or [line_text])
+                    for piece in pieces:
+                        blocks.append({"heading": {}, "lines": [piece], "raw": piece})
+                elif split_mode == "sentence":
+                    pieces = _split_sentences(joined) or [joined]
                     for piece in pieces:
                         blocks.append({"heading": {}, "lines": [piece], "raw": piece})
                 else:
@@ -593,6 +721,14 @@ def parse_script(
         keywords = list(heading_info.get("keywords") or [])
         # Timestamp prefix line(s).
         body_lines = body.splitlines()
+        if body_lines:
+            # A body line sometimes repeats the shot number of its heading;
+            # strip it so the same shot is not spelled twice.
+            expected_number = _marker_number(heading_info.get("marker") or heading_info.get("shot_number"))
+            body_marker, body_remainder = _parse_line_shot_marker(body_lines[0])
+            if body_marker and body_remainder and expected_number is not None and _marker_number(body_marker) == expected_number:
+                body_lines[0] = body_remainder
+                body = "\n".join(body_lines).strip()
         if body_lines:
             ts_dur, remainder = _parse_timestamp_prefix(body_lines[0].strip())
             if ts_dur is not None:
@@ -647,6 +783,11 @@ def parse_script(
             continue
         if not body:
             body = heading_info.get("heading") or "空镜头"
+        # Remove a heading echoed at the start of the body ("清晨的城市：城市在晨光里醒来。").
+        if heading and len(heading) >= 2:
+            echo = re.match(r"^" + re.escape(heading) + r"\s*[：:|｜\-—]\s*(.+)$", body)
+            if echo and echo.group(1).strip():
+                body = echo.group(1).strip()
         shot = _make_shot(
             len(shots) + 1,
             heading=heading,
@@ -658,10 +799,13 @@ def parse_script(
             raw=raw,
             default_duration=default_duration,
             chars_per_second=chars_per_second,
+            marker=heading_info.get("marker"),
+            shot_number=heading_info.get("shot_number"),
         )
         shots.append(shot)
     if not shots:
         raise PreCutError("脚本拆解后没有有效镜头。")
+    shots = _dedupe_shots(shots, warnings)
     for shot in shots:
         if not shot["text"].strip():
             warnings.append(f"{shot['id']} 文案为空，请手动补充。")

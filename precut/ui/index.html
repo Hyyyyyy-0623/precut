@@ -199,11 +199,18 @@
             </div>
           </div>
 
-          <div class="edit-divider"><span>检索候选</span></div>
+          <div class="edit-divider"><span>检索候选与更换</span></div>
           <div class="candidates-heading">
-            <span>按文案匹配的素材片段</span><span id="scoreNow" class="score-badge">…</span>
+            <span>按文案匹配的素材片段</span>
+            <div class="candidates-tools">
+              <button id="swapCandidateBtn" class="btn btn-ink btn-sm" type="button" title="切换到下一个候选动作">换一个 ↻</button>
+              <span id="scoreNow" class="score-badge">…</span>
+            </div>
           </div>
           <div id="candidateList" class="candidate-list"></div>
+          <div id="candidateMore" class="candidate-more" hidden>
+            <button id="moreCandidatesBtn" class="btn btn-ghost btn-sm btn-block" type="button">加载更多候选…</button>
+          </div>
 
           <div class="inspector-footer">
             <button id="duplicateBtn" class="btn btn-ghost btn-sm" type="button">复制镜头</button>

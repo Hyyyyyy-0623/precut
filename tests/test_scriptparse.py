@@ -82,6 +82,36 @@ class ScriptParseTests(unittest.TestCase):
         self.assertTrue(any("说明文字" in warning for warning in script["warnings"]))
         self.assertEqual(script["shots"][0]["heading"], "开头")
 
+    def test_shot_numbers_never_duplicate_content(self) -> None:
+        script = parse_script(
+            "# 分镜脚本\n"
+            "## S01 | 清晨的城市 | 2.5s | 关键词：城市, 晨光\n"
+            "城市在晨光里醒来。\n\n"
+            "## S02 | 窗边咖啡\n"
+            "S02 咖啡冒着热气，窗边的笔记本被照亮。\n\n"
+            "## 镜头3：海浪拍打沙滩，白色泡沫涌上来。\n\n"
+            "## S01 | 清晨的城市 | 2.5s\n"
+            "城市在晨光里醒来。\n\n"
+            "## S04 | 重复正文\n"
+            "咖啡冒着热气，窗边的笔记本被照亮。\n"
+        )
+        shots = script["shots"]
+        self.assertEqual([s["id"] for s in shots], ["S001", "S002", "S003"])
+        self.assertEqual([s["shot_number"] for s in shots], [1, 2, 3])
+        bodies = [s["text"] for s in shots]
+        self.assertEqual(len(set(bodies)), len(bodies))
+        self.assertNotIn("S02", bodies[1])
+        self.assertIn("海浪拍打沙滩", bodies[2])
+        self.assertTrue(any("重复" in w for w in script["warnings"]))
+
+    def test_auto_mode_extracts_more_beats_from_multiline_paragraphs(self) -> None:
+        script = parse_script("城市在晨光里醒来。咖啡冒着热气。\n海浪拍打沙滩。\n\n列车驶过小镇。\n")
+        self.assertEqual(len(script["shots"]), 4)
+        self.assertEqual(
+            [s["text"] for s in script["shots"]],
+            ["城市在晨光里醒来。", "咖啡冒着热气。", "海浪拍打沙滩。", "列车驶过小镇。"],
+        )
+
     def test_empty_script_raises(self) -> None:
         with self.assertRaises(PreCutError):
             parse_script("   \n\n  ")

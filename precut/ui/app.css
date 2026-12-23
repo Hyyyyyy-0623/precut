@@ -289,6 +289,10 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; background: v
 #focusBlock { transition: opacity .15s; }
 #focusBlock.is-disabled { opacity: 0.38; pointer-events: none; }
 .candidates-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 11px; font-weight: 700; margin-bottom: 6px; }
+.candidates-tools { display: flex; align-items: center; gap: 6px; }
+.candidates-tools .btn-sm { padding: 3px 8px; font-size: 10px; }
+.candidate-more { margin-top: 7px; }
+.candidate-more .btn { font-size: 11px; }
 .score-badge { font-family: var(--mono); font-size: 10px; padding: 2px 6px; border-radius: 4px; background: var(--teal-soft); color: var(--teal); font-weight: 600; }
 .score-badge.is-low { background: var(--gold-soft); color: #765814; }
 .score-badge.is-zero { background: var(--paper); color: var(--muted); }

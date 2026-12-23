@@ -81,13 +81,13 @@ $SKILL = "<解压目录>\precut"
 ### 2.2 边界从哪来（二选一）
 
 - **有动作级标注（首选，质量最高）**：标注 JSON 里的 `segments` 直接作为动作边界（`cut_source:"annotated_boundaries"`）。这是精确边界，`description/tags/keyframe_time` 都可写入动作库。
-- **没有标注**：自动提议边界（`cut_source:"auto_motion_scene"`）：按 `histogram` 硬切镜头 + 运动能量曲线的安静谷值切分；再按 `min_action`/`max_action` 限制过短或过长片段。**它是提案，不是语义理解**；`label_status:"unlabeled"`，仅有亮度/色温/主色/运动等 `auto_tags`，匹配分和 `weak_match` 会如实反映。没有逐动作标注时不要宣称画面语义准确。
+- **没有标注**：自动提议边界（`cut_source:"auto_motion_scene"`）：按 `histogram` 硬切镜头 + 运动能量曲线的显著安静谷值切分；每个候选切点必须用切点前后的分析帧做视觉差异校验（`min_visual_diff`，默认 0.10），相邻自动动作静帧过于相似时进一步合并，确保每张静帧之间有明显差异、细小动作变化不切分；再按 `min_action`/`max_action` 限制过短或过长片段。**它是提案，不是语义理解**；`label_status:"unlabeled"`，仅有亮度/色温/主色/运动等 `auto_tags`，匹配分和 `weak_match` 会如实反映。没有逐动作标注时不要宣称画面语义准确。
 
 动作拆解命令：
 
 ```powershell
-& "$SKILL\scripts\precut.ps1" actions --project $P --min-action 0.6 --max-action 8 --analysis-fps 8
-# 已标注的 segments 精确生成为动作；未标注素材按运动/场景自动提议。不会渲染视频。
+& "$SKILL\scripts\precut.ps1" actions --project $P --min-action 1.5 --max-action 10 --analysis-fps 8 --min-visual-diff 0.10
+# 已标注的 segments 精确生成为动作；未标注素材按运动/场景与视觉差异自动提议。不会渲染视频。
 & "$SKILL\scripts\precut.ps1" match --project $P     # 若动作库过期/不存在会自动重建，再匹配
 ```
 
@@ -165,7 +165,8 @@ $SKILL = "<解压目录>\precut"
 - 每张动作卡有峰值静帧、`A####`、`cut_in–cut_out`、时长、动作描述、语义/画面标签、关键帧与边界来源；点静帧或「三帧对照 ↗」打开 START/PEAK/END 对照条；`动作库 HTML ↗`/`动作表 CSV` 可直接下载/查看完整动作库。
 - 可按动作 ID、素材、标签、描述搜索过滤。点「**用此动作**」把选中镜头替换成该动作：`source_in/out` 设为该动作剪辑点、`match` 标 `action_id`、缩略图改用动作静帧。
 - Inspector 显示「来源动作 A#### · cut_in–cut_out · 关键帧」。如果手动改了入出点，会提示并给「恢复动作切点」按钮；恢复后仍可用原动作静帧。
-- 「选用素材」下拉若所选素材已有动作，会默认用其首个动作的完整切点；素材库「＋新镜头」也从该素材的第一个动作建镜头；「按当前文案重新匹配素材」现在请求 `/api/rematch` 的动作候选（可带已用动作/素材列表，优先未复用的动作）。
+- 「选用素材」下拉若所选素材已有动作，会默认用其首个动作的完整切点；素材库「＋新镜头」也从该素材的第一个动作建镜头；「按当前文案重新匹配素材」请求 `/api/rematch`，一次返回最多 100 个动作候选（可带已用动作/素材列表，优先未复用的动作）。
+- **更换镜头**：自动匹配默认保存最多 24 个备选动作；Inspector 候选区提供「换一个 ↻」一键循环切换下一候选、「显示更多候选」逐步展开，候选条目按钮为「更换」；分镜卡片右上角也有 `↻` 快捷更换按钮。更换后 `action_id`、`source_in/out`、静帧同步更新。
 - 阶段 1 仍然**只有图片**：动作库、静帧、图片分镜本，不存在视频播放器/生成视频按钮；阶段门禁/确认/阶段 2 动态预演/阶段 3 最终确认完全保留。
 
 动作库独立 HTML 也可在项目检阅台打开：`/actions/action_bank.html`；或用任意浏览器打开 `项目/actions/action_bank.html`。它引用同目录的 `A####/still.jpg`，是可移植的静态文件。
@@ -218,7 +219,7 @@ $SKILL = "<解压目录>\precut"
 ```
 
 - 入口页 `precut app` 对应上面前半段（自动建项/扫描/拆动作/匹配/图片分镜本），不需要 CLI `actions` 单独跑。
-- `actions` 的 `--min-action`（默认 0.6s）、`--max-action`（默认 8s）、`--analysis-fps`（默认 8）用于控制自动边界提议；标注边界不受这些默认值影响（只校验范围）。自动拆分是确定性的，可复现。
+- `actions` 的 `--min-action`（默认 1.5s）、`--max-action`（默认 10s）、`--analysis-fps`（默认 8）、`--min-visual-diff`（默认 0.10，0–1，越大切得越少）用于控制自动边界提议与静帧最小差异；标注边界不受这些默认值影响（只校验范围）。自动拆分是确定性的，可复现。
 - `annotate` 接受旧 `segments` 结构，因此它是**逐动作语义标注**入口；改标注后再跑 `actions`（或直接 `match`/`search`，会自动重建）。`search --project P --query "…"` 也按动作候选返回。
 - 阶段 1 确认前 `render-preview` 仍会报错；不要用任何方式绕过。可 `reject --project P --reviewer … --note …` 记录最终预演退回；保存分镜自动使阶段 1 回执 stale。
 

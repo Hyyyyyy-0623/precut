@@ -114,7 +114,7 @@ PreCut 把「文字脚本」「素材文件夹」接成**三阶段**流程，默
 
 `segments` 每条就是一个动作，可直接用原来的 `start/end` 字段（无需改名）：必须 `0≤start<end≤素材时长`、同素材不重叠；可选 `keyframe_time`（动作内）指定 still 时刻；`description/tags` 写这个动作的具体可见内容。已标注的边界会精确成为 `cut_in/cut_out`；未标注片段的边界不会被采用为标注边界。可只标关键动作，不要求整条全覆盖；可另用素材级 `title/tags/description` 作弱上下文，但**逐动作注释**才是选对动作的关键。入口页上传标注会在建项时先合并再拆动作。**不要跳过看图编造视觉标签；如果没读图/没标注，不要声称语义匹配准确。**
 
-拆解后的每条动作（`A####`）有 `cut_in/cut_out`、`keyframe_time`、`actions/A####/still.jpg`（阶段 1 用的峰值静帧）、`start.jpg`/`end.jpg`/`strip.jpg`（三帧对照条，start/end 抽帧失败会回退 still）、`annotation_tags`+`auto_tags`、`motion`（mean/peak/level/relative）、`visual`（brightness/warmth/saturation/dominant_colors）和 `label_status`。`cut_source:"annotated_boundaries"` 是标注边界；`"auto_motion_scene"` 是自动提议（镜头硬切 + 运动谷值 + --min-action/--max-action 限制，默认 0.6/8s、分析 8fps），`"fallback_whole_clip"` 是分析失败时整条待确认动作。自动提议**不懂动作语义**，`auto_tags` 只有亮度/色温/主色/运动；需逐张 `strip.jpg` 读图补标注。入口页或 `actions` 不会调用视频渲染器；阶段 1 无 animatic/无成片。
+拆解后的每条动作（`A####`）有 `cut_in/cut_out`、`keyframe_time`、`actions/A####/still.jpg`（阶段 1 用的峰值静帧）、`start.jpg`/`end.jpg`/`strip.jpg`（三帧对照条，start/end 抽帧失败会回退 still）、`annotation_tags`+`auto_tags`、`motion`（mean/peak/level/relative）、`visual`（brightness/warmth/saturation/dominant_colors）和 `label_status`。`cut_source:"annotated_boundaries"` 是标注边界；`"auto_motion_scene"` 是自动提议（镜头硬切 + 显著运动谷值 + 切点前后静帧视觉差异校验，默认 `min_action` 1.5s / `max_action` 10s / `analysis_fps` 8 / `min_visual_diff` 0.10，相邻静帧过近的自动动作会合并，细小动作变化不切分），`"fallback_whole_clip"` 是分析失败时整条待确认动作。自动提议**不懂动作语义**，`auto_tags` 只有亮度/色温/主色/运动；需逐张 `strip.jpg` 读图补标注。入口页或 `actions` 不会调用视频渲染器；阶段 1 无 animatic/无成片。
 
 #### 在线检索（可选，用户允许联网时）
 
@@ -135,11 +135,12 @@ PreCut 把「文字脚本」「素材文件夹」接成**三阶段**流程，默
 ```
 
 脚本支持：
-- 结构化：`## S01 | 场景标题 | 3.0s | 关键词：城市, 日出`（`|`/`｜` 均可；`## 镜头1 ...` 也行）；正文为该镜内容；
-- 无标题普通文字：auto 按段落/句末标点拆；一行一句按行；`--split-mode` 强制；正文里 `[3s]`/`（约3秒）`/`时长：3s`/`00:00–00:03` 可作显式时长；
+- 结构化：`## S01 | 场景标题 | 3.0s | 关键词：城市, 日出`（`|`/`｜` 均可；`## 镜头1 ...`、`镜头1：正文`、`S01 正文`、`01 | 标题` 也行）；正文为该镜内容；
+- 有分镜号时**自动去重**：同一分镜号重复出现会合并正文、不同分镜号正文重复会丢弃，不会产出内容重复的镜头；正文首行重复的分镜号或标题回显也会剥离；
+- 无标题普通文字：auto 按段落/行/句末标点充分拆镜（多行段落不再被合并成一镜），一行一句按行；`--split-mode` 强制；正文里 `[3s]`/`（约3秒）`/`时长：3s`/`00:00–00:03` 可作显式时长；
 - 未写时长时用 `--default-duration` 或按可见字数/4.2 字每秒估算（2–8s）；关键词未写时用视觉词表+词段自动提取。
 
-`match` 完成：**只写** `storyboard.json`、`review/thumbs/S###.jpg` 和 `write_storyboard_documents` 的 `storyboard.html`/`image-storyboard.png`/CSV/MD/SRT；**绝不**调用 `render-preview` 或任何 FFmpeg 成片链。匹配以**动作库里的动作单元 `A####`** 为候选（`ensure_action_bank` 会自动确保最新；旧 `rank_candidates` 只留兼容）：`score` 来自动作标签/描述/素材标签/标题的显式关键词、文案词段覆盖、动作描述、双语主题词群（`QUERY_GROUPS`，13 组）与画面属性（亮度、暖度、饱和度、主色、运动）匹配；排序 `rank_score` 另扣时长偏差与已用动作/素材复用惩罚。每个镜头记住 `action_id`、`source_in=cut_in`、`source_out=cut_out`；`extract_shot_thumbs` 使用动作 `still.jpg`（手动改切点后才重抽帧）。低把握 `weak_match`、短片 `short_clip/shortfall`、长于标的 `long_clip/overage` 都如实进 `flags`/`summary`/`warnings`（`summary.long_count`）。`match` 会输出每镜 `action_id`、源入出点、分数、reasons；详细分解见候选的 `score_details`。**不要为了拿高分而虚构标注/改门禁。**
+`match` 完成：**只写** `storyboard.json`、`review/thumbs/S###.jpg` 和 `write_storyboard_documents` 的 `storyboard.html`/`image-storyboard.png`/CSV/MD/SRT；**绝不**调用 `render-preview` 或任何 FFmpeg 成片链。匹配以**动作库里的动作单元 `A####`** 为候选（`ensure_action_bank` 会自动确保最新；旧 `rank_candidates` 只留兼容）：`score` 来自动作标签/描述/素材标签/标题的显式关键词、文案词段覆盖、动作描述、双语主题词群（`QUERY_GROUPS`，13 组）与画面属性（亮度、暖度、饱和度、主色、运动）匹配；排序 `rank_score` 另扣时长偏差与已用动作/素材复用惩罚。每个镜头记住 `action_id`、`source_in=cut_in`、`source_out=cut_out`；`extract_shot_thumbs` 使用动作 `still.jpg`（手动改切点后才重抽帧）。低把握 `weak_match`、短片 `short_clip/shortfall`、长于标的 `long_clip/overage` 都如实进 `flags`/`summary`/`warnings`（`summary.long_count`）。每镜默认保存最多 **24 个** 备选动作（`match.alternatives`），动作库少于镜头数时自适应降低复用惩罚以优先语义相关；`match` 会输出每镜 `action_id`、源入出点、分数、reasons；详细分解见候选的 `score_details`。**不要为了拿高分而虚构标注/改门禁。**
 
 **阶段 1 的唯一交付就是图片分镜本**：
 - `storyboard/image-storyboard.png` — 一页图片分镜总览（镜头图、标题、文案、源时间、匹配分），无视频/音频/成片；
@@ -158,7 +159,8 @@ PreCut 把「文字脚本」「素材文件夹」接成**三阶段**流程，默
 检阅台顶部有三阶段步骤条。**当前在阶段 1 时**：
 - 主面板是「图片分镜预剪本」：大图、当前镜标题、文案、动作号/源素材/入出点/倍速/匹配分、上一镜/下一镜、图片分镜本 HTML / PNG 打开链接；**没有视频播放器、没有生成视频按钮**；
 - 下方「动作库」区显示每个 `A####` 的静帧、`cut_in–cut_out`、时长、描述/标签、关键帧与边界来源；可搜索；点「三帧对照 ↗」看 START/PEAK/END；点「**用此动作**」把选中镜头替换为此动作的完整剪辑点（`action_id`、`source_in/out` 同步，缩略图回该动作 still）；Inspector 显示「来源动作 A#### · cut_in–cut_out · 关键帧」，手动微调过切点时可点「恢复动作切点」。
-- 可改标题/文案/关键词/目标时长、选素材下拉（若该素材有动作，会默认使用它的首个动作切点）、源入点/出点、0.5×–2× 倍速、crop/`blur_pad` 构图、焦点 X/Y、逐段原声；增删、复制、上下移、素材库「＋新镜头」（默认用该素材首个动作）、按当前文案重新匹配（`/api/rematch` 传 `used_action_ids`/`used_clip_ids`，按动作单元打分）、候选一键换用；
+- 可改标题/文案/关键词/目标时长、选素材下拉（若该素材有动作，会默认使用它的首个动作切点）、源入点/出点、0.5×–2× 倍速、crop/`blur_pad` 构图、焦点 X/Y、逐段原声；增删、复制、上下移、素材库「＋新镜头」（默认用该素材首个动作）、按当前文案重新匹配（`/api/rematch` 传 `used_action_ids`/`used_clip_ids`，一次返回最多 100 个候选）、候选一键换用；
+- **更换镜头**：Inspector 候选区有「换一个 ↻」循环切换下一候选、「显示更多候选」逐步展开，候选条目按钮为「更换」；分镜卡片右上 `↻` 可直接更换该镜；动作库「用此动作」也可随时指定动作；
 - 「保存修改」写 `storyboard.json`、递增 revision、更新缩略图/分镜本/PNG；如之前已确认过阶段 1，则确认自动失效（`stage1_approval.json` 哈希不匹配 → `stale`），阶段 2 重新锁定；
 - 素材库搜索/标签筛选、查看接触表；顶部「最终确认」按钮在阶段 1 实为「确认图片分镜 →」。
 
@@ -240,7 +242,8 @@ PreCut 把「文字脚本」「素材文件夹」接成**三阶段**流程，默
 - **历史项目打不开 / 报「尚未生成分镜，请先运行 precut match」**：先刷新入口看该项目是否仍「正在准备…」（大量 4K 素材的扫描/拆动作可能需要几分钟）；等进度完成、按钮出现「打开项目 →」再点。若显示「准备未完成 · 暂无图片分镜」则是构建被中断：保持入口运行，重新 `precut match --project <项目>`（缺脚本先补 `precut script`）或重新从入口建项；不要手工写空 storyboard 来绕过。`summary.can_open` 只在 `storyboard/storyboard.json` 存在时为 true。
 - **`render-preview` 报阶段 1 未确认**：这是门禁，不是 bug。先让用户看图片分镜确认，或 `approve-stage1 --project ... --reviewer ...`。若显示 stage1 `stale`，说明图片分镜保存后有修改，需要重新确认。
 - **匹配很低 / warnings**：先看是不是 `label_status:"unlabeled"`。读该动作的 `actions/A####/strip.jpg` 补**逐动作** `description/tags`（不是只写素材标题），`annotate` 后重建/`match`；或在入口页上传动作级标注 JSON。还可调脚本关键词/目标时长，或检阅台用「用此动作」直接选完整切点。不要用文件名猜图。`weak_match` 是 score<12；`short_clip`/`long_clip` 是相对标的的长度提示，不等于动作不能用。
-- **动作拆分太粗/太碎**：自动提议是镜头硬切+运动谷值（`min_action` 0.6s / `max_action` 8s / 分析 8fps）。用 `actions --min-action ... --max-action ... --analysis-fps ...` 调灵敏度，或直接给该素材写精确 `segments` 边界；动作库 UI 可按需用「恢复动作切点」。无标注时 `auto_tags` 只有物理属性，不是语义。
+- **动作拆分太粗/太碎**：自动提议是镜头硬切+显著运动谷值，且切点必须通过 `min_visual_diff` 视觉差异校验（默认 `min_action` 1.5s / `max_action` 10s / 分析 8fps / `min_visual_diff` 0.10，越大切得越少）。用 `actions --min-action ... --max-action ... --analysis-fps ... --min-visual-diff ...` 调灵敏度，或直接给该素材写精确 `segments` 边界（标注边界始终保留、不合并）；动作库 UI 可按需用「恢复动作切点」。无标注时 `auto_tags` 只有物理属性，不是语义。
+- **候选太少/想换镜头**：自动匹配每镜保留最多 24 个备选，Inspector「换一个 ↻」/「更换」与分镜卡片 `↻` 可一键换用；「按当前文案重新匹配素材」最多返回 100 个候选，动作库「用此动作」可指定任意动作。
 - **动态预演放不出/页面状态异常**：看 `logs/render_preview.log`、`preview_filter.txt` 与 `review/review_manifest.json`；若修改后网页回到阶段 1，是预期。
 - **最终确认按钮不可用**：`status --project` 看 `stage1.status`、`dirty`、`approval.status`。阶段 1 未确认→先确认；阶段 2 未生成→先生成动态预演；已改动→重新确认阶段 1；`rejected`→按意见改。
 - **成片码率验收失败**：看 `verification.json` 的 actual/required；不要伪造报告。调输出设置需重建项目或与用户确认新规格，然后重新走三阶段。

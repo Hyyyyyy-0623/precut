@@ -126,6 +126,20 @@ class MatchingTests(unittest.TestCase):
                 self.assertEqual(shot["source_in"], action["cut_in"])
                 self.assertEqual(shot["source_out"], action["cut_out"])
 
+    def test_storyboard_carries_many_alternatives_and_deduplicates_shot_texts(self) -> None:
+        library = demo_library()
+        with local_tempdir() as tmp_name:
+            project_dir = make_project(Path(tmp_name), library["clips"])
+            script = parse_script(
+                "## S01 | 清晨 | 2.5s | 关键词：城市, 晨光\n城市在晨光里醒来。\n"
+                "## S01 | 清晨 | 2.5s | 关键词：城市, 晨光\n城市在晨光里醒来。\n"
+            )
+            storyboard = build_storyboard(project_dir, script=script)
+            self.assertEqual(len(storyboard["shots"]), 1)
+            alternatives = storyboard["shots"][0]["match"]["alternatives"]
+            self.assertGreaterEqual(len(alternatives), 10)
+            self.assertEqual(len({s["text"] for s in storyboard["shots"]}), len(storyboard["shots"]))
+
     def test_build_storyboard_prefers_unused_alternative(self) -> None:
         clips = [
             make_clip("M001", "rain.mp4", tags=["雨夜", "海浪"], segments=[{"id": "M001-S01", "start": 0.0, "end": 4.0, "description": "雨夜 海浪", "tags": ["雨夜", "海浪"]}]),

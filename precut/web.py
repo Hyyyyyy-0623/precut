@@ -297,9 +297,9 @@ def build_ui_server(project_dir: Path, *, host: str = "127.0.0.1", port: int = 8
             if path == "/api/search":
                 parsed = urllib.parse.urlparse(self.path)
                 query = urllib.parse.parse_qs(parsed.query).get("q", [""])[0].strip()
-                limit = 20
+                limit = 30
                 try:
-                    limit = max(1, min(50, int(urllib.parse.parse_qs(parsed.query).get("limit", ["20"])[0])))
+                    limit = max(1, min(100, int(urllib.parse.parse_qs(parsed.query).get("limit", ["30"])[0])))
                 except ValueError:
                     pass
                 library = load_library(project_dir)
@@ -426,18 +426,24 @@ def build_ui_server(project_dir: Path, *, host: str = "127.0.0.1", port: int = 8
                         target = float(body.get("target_duration") or 3.0)
                     except (TypeError, ValueError):
                         target = 3.0
+                    try:
+                        limit = max(1, min(100, int(body.get("limit") or 30)))
+                        offset = max(0, min(5000, int(body.get("offset") or 0)))
+                    except (TypeError, ValueError):
+                        limit, offset = 30, 0
                     bank = ensure_action_bank(project_dir)
-                    candidates = rank_actions(
+                    all_candidates = rank_actions(
                         bank,
                         library,
                         text=str(body.get("text") or ""),
                         keywords=[str(x) for x in keywords][:16],
                         target_duration=target,
-                        limit=8,
+                        limit=10000,
                         used_clip_ids=[str(x) for x in body.get("used_clip_ids", []) if isinstance(body.get("used_clip_ids"), list)][:100],
                         used_action_ids=[str(x) for x in body.get("used_action_ids", []) if isinstance(body.get("used_action_ids"), list)][:200],
                     )
-                    self._json(200, {"ok": True, "candidates": candidates})
+                    candidates = all_candidates[offset : offset + limit]
+                    self._json(200, {"ok": True, "candidates": candidates, "total": len(all_candidates), "limit": limit, "offset": offset})
                     return
                 if path == "/api/confirm":
                     body = self._body_json(max_bytes=128 * 1024)
