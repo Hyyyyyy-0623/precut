@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>PreCut 预剪台 · 从文件夹开始</title>
+  <link rel="stylesheet" href="/assets/hub.css">
+</head>
+<body>
+  <div class="hub-shell">
+    <header class="hub-top">
+      <a class="hub-brand" href="/" aria-label="PreCut 项目入口">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="brand-word">PreCut<small>预剪台</small></span>
+      </a>
+      <div class="hub-top-right">
+        <span class="local-status"><span class="status-dot"></span>只在本机运行</span>
+        <span class="top-rule"></span>
+        <span class="top-flow">先检索素材 <i>→</i> 图片分镜 <i>→</i> 确认后再出片</span>
+      </div>
+    </header>
+
+    <main class="hub-main">
+      <section class="hub-hero">
+        <div class="hero-copy">
+          <div class="hero-kicker"><span></span>START HERE · 从你的素材文件夹开始</div>
+          <h1>先选素材文件夹，<br><em>再让脚本挑画面。</em></h1>
+<p class="hero-lede">把文字脚本贴进来：PreCut 先拆解素材里的<strong>每个动作</strong>，留存静帧与剪辑点，再用这些动作匹配脚本，做成一份<strong>只有图片的预剪分镜本</strong>。阶段 1 不渲染视频，也不会直接出片。</p>
+          <ol class="hero-steps" aria-label="三阶段流程">
+<li class="is-active"><span>01</span><div><b>拆解动作 · 检索匹配</b><small>静帧分镜预剪本</small></div></li>
+            <li><span>02</span><div><b>动态预演</b><small>确认图片分镜后解锁</small></div></li>
+            <li><span>03</span><div><b>最终成片</b><small>最终确认后自动剪辑</small></div></li>
+          </ol>
+        </div>
+        <aside class="hero-note">
+          <div class="note-tape">阶段 1</div>
+          <h2>只出图片分镜本。</h2>
+<p>这个阶段做四件事：扫描你的视频文件夹、把每个素材拆成动作单元并留存起始 / 峰值 / 结束静帧与剪辑点、用动作匹配脚本、把匹配到的动作做成图片分镜预剪本。</p>
+          <div class="note-rule"></div>
+          <p class="note-small">没有 MP4 成片，没有自动开剪。等你逐镜看过、确认图片分镜之后，才会解锁阶段 2 动态预演。</p>
+        </aside>
+      </section>
+
+      <section class="hub-grid">
+        <section class="setup-card" aria-labelledby="setupTitle">
+          <div class="card-top">
+            <div>
+              <div class="card-kicker">NEW PROJECT</div>
+              <h2 id="setupTitle">新建预剪项目</h2>
+            </div>
+            <span class="local-badge"><i></i>LOCAL ONLY</span>
+          </div>
+
+          <form id="setupForm" novalidate>
+            <fieldset class="form-section">
+              <legend>
+                <span class="step-dot">1</span>
+                <span><b>选择素材文件夹</b><small>PreCut 只读取这个文件夹里的视频</small></span>
+              </legend>
+              <div class="folder-picker">
+                <div class="folder-input-wrap">
+                  <span class="folder-glyph" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v8.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
+                  </span>
+                  <input id="sourcePath" type="text" placeholder="例如 D:\素材\我的短片" autocomplete="off" spellcheck="false" aria-describedby="sourceHint">
+                </div>
+                <button type="button" id="browseBtn" class="btn btn-outline btn-browse">浏览文件夹…</button>
+              </div>
+              <div class="folder-feedback" id="sourceHint">还没有选择文件夹。支持 mp4 / mov / mkv / m4v / webm / avi 等视频。</div>
+              <div class="folder-options">
+                <label class="check"><input type="checkbox" id="recursive" checked><span class="check-mark"></span><span>包含子文件夹</span></label>
+                <span id="sourceCountHint" class="tiny-note"></span>
+              </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+              <legend>
+                <span class="step-dot">2</span>
+                <span><b>放上文字脚本</b><small>自动拆成一个个镜头标的</small></span>
+              </legend>
+              <div class="script-tabs" role="tablist" aria-label="脚本输入方式">
+                <button type="button" class="script-tab is-active" data-script-tab="paste" role="tab" aria-selected="true">粘贴文字</button>
+                <button type="button" class="script-tab" data-script-tab="file" role="tab" aria-selected="false">导入 .txt / .md</button>
+              </div>
+              <div class="script-file-row" id="scriptFileRow" hidden>
+                <label class="file-drop" for="scriptFile">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5v2a1.5 1.5 0 0 0 1.5 1.5h13a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg>
+                  <span><b>选择脚本文件</b><small>支持 UTF-8 的 .txt / .md；内容会显示在下方，可继续改</small></span>
+                  <input type="file" id="scriptFile" accept=".txt,.md,text/plain,text/markdown">
+                </label>
+                <span id="scriptFileName" class="file-name">还没有选择文件</span>
+              </div>
+              <textarea id="scriptText" rows="9" maxlength="200000" spellcheck="false" placeholder="把脚本文字贴在这里，例如：&#10;&#10;## S01 | 清晨的城市 | 3.0s | 关键词：城市, 日出&#10;城市在晨光里醒来……&#10;&#10;## S02 | 雨夜街角 | 2.5s | 关键词：雨夜, 雨伞&#10;雨落在霓虹灯下……"></textarea>
+              <div class="script-tools">
+                <span id="scriptCount">0 字</span>
+                <button type="button" id="clearScript" class="text-btn">清空脚本</button>
+              </div>
+            </fieldset>
+
+            <div class="form-grid-two">
+              <label class="field">
+                <span>项目名称 <small>可选</small></span>
+                <input id="projectName" type="text" maxlength="70" placeholder="默认使用素材文件夹名" autocomplete="off">
+              </label>
+              <label class="field">
+                <span>成片画幅 <small>阶段 2 / 3 使用</small></span>
+                <select id="aspect"></select>
+              </label>
+            </div>
+
+            <details class="more-options">
+<summary><span>更多设置</span><small>帧率、码率、可选动作标注</small><i>＋</i></summary>
+              <div class="more-body">
+                <div class="form-grid-two">
+                  <label class="field">
+                    <span>成片帧率</span>
+                    <select id="fps"></select>
+                  </label>
+                  <label class="field">
+                    <span>成片目标码率</span>
+                    <select id="bitrate"></select>
+                  </label>
+                </div>
+                <label class="file-field">
+<span>动作级视觉标注 JSON <small>可选 · 提高匹配质量</small></span>
+                  <input type="file" id="annotationsFile" accept=".json,application/json">
+<small id="annotationsStatus">未选择。PreCut 会按镜头运动 / 转场自动提议动作边界并留存静帧；没有逐动作语义标注时会用文件名与画面属性做低把握匹配，匹配分与 warnings 会如实提示。</small>
+                </label>
+              </div>
+            </details>
+
+            <div id="formError" class="form-error" role="alert" hidden></div>
+            <button type="submit" id="createBtn" class="create-btn">
+              <span class="create-arrow" aria-hidden="true">→</span>
+              <span><b>开始检索素材</b><small>生成图片分镜预剪本（阶段 1 · 仅图片）</small></span>
+            </button>
+<p class="form-footnote"><span class="shield-dot"></span> 阶段 1 只读取文件、拆解动作、抽静帧并匹配，不渲染视频、不生成成片，也不会上传素材。</p>
+          </form>
+        </section>
+
+        <aside class="side-column">
+          <section class="side-card workflow-card">
+            <div class="side-kicker">HOW IT MOVES</div>
+            <h2>一步一步来，不跳步。</h2>
+            <ol class="workflow-list">
+              <li class="is-current">
+                <span class="workflow-num">01</span>
+<div><b>拆动作 · 留静帧 · 匹配 · 图片分镜本</b><p>选文件夹、贴脚本。先拆出每个动作并存静帧/剪辑点，再按动作匹配出图片分镜，供你逐镜检查、调整。</p><em>当前阶段 · 仅图片</em></div>
+              </li>
+              <li>
+                <span class="workflow-num">02</span>
+                <div><b>动态预演</b><p>确认图片分镜后解锁。生成低码率 animatic，核对节奏和衔接。</p><em>需先确认阶段 1</em></div>
+              </li>
+              <li>
+                <span class="workflow-num">03</span>
+                <div><b>最终确认 · 自动成片</b><p>看过动态预演并最终确认后，才会自动剪辑并验收成片。</p><em>最终确认后解锁</em></div>
+              </li>
+            </ol>
+          </section>
+
+          <section class="side-card projects-card">
+            <div class="recent-heading">
+              <div>
+                <div class="side-kicker">CONTINUE</div>
+                <h2>最近的项目</h2>
+              </div>
+              <span id="projectCount" class="tiny-note"></span>
+            </div>
+            <div id="projectList" class="project-list">
+              <div class="project-loading">正在读取最近项目…</div>
+            </div>
+          </section>
+        </aside>
+      </section>
+
+      <footer class="hub-footer">
+        <span>PreCut 预剪台 · 从文件夹开始，先看图片，再谈成片。</span>
+        <span id="hubProjectsDir">项目保存在本机</span>
+      </footer>
+    </main>
+  </div>
+
+  <dialog id="folderDialog" class="folder-dialog" aria-labelledby="folderTitle">
+    <div class="folder-modal">
+      <header class="folder-head">
+        <div>
+          <div class="card-kicker">CHOOSE FOOTAGE FOLDER</div>
+          <h2 id="folderTitle">选择素材文件夹</h2>
+        </div>
+        <button type="button" class="modal-x" id="closeFolder" aria-label="关闭文件夹选择器">×</button>
+      </header>
+      <div class="folder-locbar">
+        <button type="button" id="folderUp" class="icon-btn" title="上一级文件夹" aria-label="上一级文件夹">↑</button>
+        <input id="folderPath" type="text" spellcheck="false" autocomplete="off" aria-label="当前文件夹路径">
+        <button type="button" id="folderGo" class="btn btn-ink btn-sm">前往</button>
+      </div>
+      <div id="folderRoots" class="folder-roots" aria-label="快捷位置"></div>
+      <div class="folder-summary">
+        <span id="folderSummary">选择包含视频素材的文件夹</span>
+        <span id="folderVideoCount" class="video-count"></span>
+      </div>
+      <div id="folderList" class="folder-list" role="listbox" aria-label="子文件夹"></div>
+      <div id="folderError" class="folder-error" role="alert" hidden></div>
+      <footer class="folder-foot">
+        <span class="hint">进入目标文件夹后，点右侧按钮选用</span>
+        <div class="folder-actions">
+          <button type="button" id="folderCancel" class="btn btn-ghost">取消</button>
+          <button type="button" id="folderChoose" class="btn btn-accent">选用此文件夹</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
+  <div id="busy" class="busy-layer" hidden>
+    <div class="busy-card">
+      <div class="busy-orbit" aria-hidden="true"><span></span></div>
+      <strong id="busyTitle">正在准备阶段 1…</strong>
+<small id="busyNote">扫描素材 → 逐动作拆解并留存静帧/剪辑点 → 按动作匹配 → 生成图片分镜本。不会渲染视频。</small>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/assets/hub.js"></script>
+</body>
+</html>

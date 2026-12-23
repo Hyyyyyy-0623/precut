@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>PreCut 预剪台 · 可编辑分镜检阅</title>
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <div class="topbar">
+    <a class="brand" href="/" aria-label="PreCut 预剪台">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="brand-word">PreCut<small>预剪台</small></span>
+    </a>
+    <div class="project-meta">
+      <span class="micro-label">PROJECT</span>
+      <span id="projectName" class="project-name">加载中…</span>
+      <span id="statusPill" class="status-pill">加载中</span>
+    </div>
+    <div class="top-actions">
+      <a id="docLink" class="btn btn-ghost-light btn-sm" target="_blank" rel="noopener">图片分镜本 ↗</a>
+      <button id="saveBtn" class="btn btn-ghost-light btn-sm" type="button">保存修改 <kbd>Ctrl S</kbd></button>
+      <button id="previewBtn" class="btn btn-light btn-sm" type="button" hidden>生成动态预演</button>
+      <button id="confirmBtn" class="btn btn-accent btn-sm" type="button">确认图片分镜 →</button>
+    </div>
+  </div>
+
+  <main class="page">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">SCRIPT <span>→</span> SEARCH <span>→</span> STORYBOARD <span>→</span> CONFIRM <span>→</span> CUT</div>
+        <h1 id="pageTitle">把文字，变成可确认的镜头。</h1>
+        <p class="lede" id="pageLede">阶段 1 · 先只做素材检索与图片分镜本：把文字脚本匹配到素材画面，逐镜核对。此阶段不会渲染视频或生成成片。</p>
+        <div id="heroWarnings" class="hero-warnings" hidden></div>
+      </div>
+      <div class="metrics" id="metrics">
+        <div class="metric"><span class="metric-label">镜头 / SHOTS</span><strong id="metricShots">…</strong><small id="metricShotsSub">…</small></div>
+        <div class="metric"><span class="metric-label">预剪时长 / RUNTIME</span><strong id="metricDuration">…</strong><small id="metricDurationSub">…</small></div>
+        <div class="metric"><span class="metric-label">使用素材 / CLIPS</span><strong id="metricClips">…</strong><small id="metricClipsSub">…</small></div>
+        <div class="metric"><span class="metric-label">成片规格 / OUTPUT</span><strong id="metricSpec">…</strong><small id="metricSpecSub">…</small></div>
+      </div>
+    </section>
+
+    <nav id="stageRail" class="stage-rail" aria-label="预剪三阶段">
+      <button type="button" class="stage-step" data-stage="1">
+        <span class="stage-step-no">01</span>
+        <span class="stage-step-copy"><b>检索素材 · 图片分镜本</b><small>仅图片 · 不渲染视频</small></span>
+        <span class="stage-step-mark" aria-hidden="true"></span>
+      </button>
+      <span class="stage-link" aria-hidden="true"></span>
+      <button type="button" class="stage-step" data-stage="2">
+        <span class="stage-step-no">02</span>
+        <span class="stage-step-copy"><b>动态预演 · 审阅节奏</b><small>先确认图片分镜</small></span>
+        <span class="stage-step-mark" aria-hidden="true"></span>
+      </button>
+      <span class="stage-link" aria-hidden="true"></span>
+      <button type="button" class="stage-step" data-stage="3">
+        <span class="stage-step-no">03</span>
+        <span class="stage-step-copy"><b>最终确认 · 自动成片</b><small>最终确认后才解锁</small></span>
+        <span class="stage-step-mark" aria-hidden="true"></span>
+      </button>
+    </nav>
+
+    <div id="banner" class="banner" hidden>
+      <span id="bannerIcon" class="banner-icon">!</span>
+      <div><strong id="bannerTitle"></strong><span id="bannerText"></span></div>
+      <button id="bannerAction" class="btn btn-sm btn-ink" type="button" hidden></button>
+    </div>
+
+    <section class="workspace">
+      <div class="board-column">
+        <section class="card preview-card" id="previewCard">
+          <div class="section-heading">
+            <div class="heading-group"><span class="section-no" id="previewSectionNo">01</span><h2 id="previewHeading">图片分镜预剪本</h2><span class="sub-label" id="previewSubLabel">STAGE 1 · IMAGES ONLY</span></div>
+            <span id="previewBadge" class="badge">仅图片 · 待确认</span>
+          </div>
+
+          <div class="stage1-board" id="stage1Board">
+            <div class="stage1-frame">
+              <img id="stage1Image" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="当前镜头的图片分镜画面">
+              <div class="stage1-frame-top"><span id="stage1ShotLabel">S001 · SHOT 01</span><span>仅图片 · 静帧分镜</span></div>
+              <div class="stage1-frame-bottom"><span id="stage1Duration">00:00.0</span></div>
+            </div>
+            <div class="stage1-side">
+              <div class="stage1-kicker">STAGE 1 · IMAGE STORYBOARD</div>
+              <h3 id="stage1Heading">…</h3>
+              <p id="stage1Text" class="stage1-text">…</p>
+              <div id="stage1Meta" class="stage1-meta"></div>
+              <div class="stage1-links">
+                <a id="stage1SheetLink" class="text-link" href="/storyboard.html" target="_blank" rel="noopener">打开图片分镜本 HTML ↗</a>
+                <a id="stage1ImageLink" class="text-link" href="/storyboard-image.png" target="_blank" rel="noopener">打开 PNG 分镜图 ↗</a>
+              </div>
+              <div class="stage1-nav">
+                <button id="stage1PrevBtn" class="btn btn-ghost btn-sm" type="button">← 上一镜</button>
+                <button id="stage1NextBtn" class="btn btn-ghost btn-sm" type="button">下一镜 →</button>
+              </div>
+              <button id="stage1InlineConfirmBtn" class="btn btn-accent btn-block" type="button">确认图片分镜，进入动态预演 →</button>
+              <p class="stage1-foot">当前阶段只输出图片分镜与文字，没有生成任何视频。<br>确认图片分镜后，才解锁阶段 2 的「动态预演」。</p>
+            </div>
+          </div>
+
+          <div class="preview-stage" id="previewStage" hidden>
+            <video id="animatic" playsinline controls preload="metadata"></video>
+            <div class="preview-placeholder" id="previewPlaceholder">
+              <span class="play-disc">▶</span>
+              <h3>图片分镜已确认，生成阶段 2 动态预演</h3>
+              <p>生成低码率动态预演，核对节奏、镜头衔接与文案。此阶段仍不会生成最终成片；最终确认后才会自动剪辑。</p>
+              <button id="previewInlineBtn" class="btn btn-accent" type="button">生成动态预演</button>
+            </div>
+            <div class="preview-stale" id="previewStale" hidden><span>动态预演对应旧版本</span><strong>图片分镜已变化，请重新确认阶段 1 后再生成</strong></div>
+            <span class="ratio-tag" id="ratioTag">16:9</span>
+          </div>
+          <div class="timeline-wrap">
+            <div class="timeline" id="timeline" aria-label="分镜时间线"></div>
+          </div>
+          <div class="transport" id="transport" hidden>
+            <div class="now-playing"><span class="now-dot"></span><span class="now-tag" id="nowShotLabel">选择镜头查看</span><span id="nowShotText" class="now-text"></span></div>
+            <div class="timecode"><span id="currentTime">00:00.0</span><i>/</i><span id="totalTime">00:00.0</span></div>
+          </div>
+        </section>
+
+        <div class="list-heading">
+          <div class="heading-group"><span class="section-no">02</span><h2>分镜列表</h2><span class="sub-label" id="shotCountLabel">0 SHOTS</span></div>
+          <span class="hint">点选卡片，在右侧调整素材 / 入出点 / 倍速 / 取景</span>
+        </div>
+        <div id="shotList" class="shot-list"></div>
+        <button id="addShotBtn" class="add-shot" type="button"><span>＋</span> 添加一个镜头 <small>从素材库或当前素材开始</small></button>
+        <div id="shotListEmpty" class="empty-state" hidden>
+          <strong>还没有分镜</strong>
+          <p>请先运行 <code>precut script</code> 与 <code>precut match</code> 生成第一版分镜，然后回到这里调整。</p>
+        </div>
+      </div>
+
+      <aside class="card inspector" id="inspector" aria-label="镜头编辑器">
+        <div class="inspector-heading">
+          <div><div class="micro-label">INSPECTOR</div><h2 id="inspectorTitle">镜头编辑</h2></div>
+          <div class="mini-nav">
+            <button class="icon-btn" id="moveUpBtn" type="button" title="上移镜头" aria-label="上移镜头">↑</button>
+            <button class="icon-btn" id="moveDownBtn" type="button" title="下移镜头" aria-label="下移镜头">↓</button>
+          </div>
+        </div>
+        <div id="inspectorEmpty" class="empty-inspector">
+          <span class="inspector-ornament">◎</span>
+          <strong>选一个镜头开始调整</strong>
+          <p>点击左侧分镜卡片或时间线片段，可替换素材、修入出点、倍速、焦点与文案。</p>
+        </div>
+        <div id="inspectorFields" hidden>
+          <div class="edit-section">
+            <div class="field">
+              <label for="editHeading">镜头标题</label>
+              <input id="editHeading" type="text" maxlength="200" autocomplete="off">
+            </div>
+            <div class="field">
+              <div class="label-row"><label for="editText">脚本文字 / 旁白</label><span class="tiny-count" id="textCount">0 字</span></div>
+              <textarea id="editText" rows="3" maxlength="5000" placeholder="写这个镜头要讲的内容或旁白…"></textarea>
+            </div>
+            <div class="field-row two">
+              <div class="field"><label for="editKeywords">检索关键词</label><input id="editKeywords" type="text" placeholder="用逗号分隔"></div>
+              <div class="field"><label for="editTarget">目标时长 (秒)</label><input id="editTarget" type="number" min="0.2" max="300" step="0.1"></div>
+            </div>
+            <button id="rematchBtn" class="btn btn-ink btn-block btn-sm" type="button"><span class="btn-glyph">⌕</span> 按当前文案重新匹配素材</button>
+            <div id="matchReasons" class="match-reasons"></div>
+          </div>
+
+          <div class="edit-divider"><span>素材与剪辑点</span></div>
+          <div class="edit-section">
+            <div class="field">
+              <label for="editSource">选用素材</label>
+              <select id="editSource"></select>
+            </div>
+            <div id="actionOrigin" class="action-origin" hidden></div>
+            <div class="field-row three">
+              <div class="field"><label for="editIn">源入点 (秒)</label><input id="editIn" type="number" min="0" step="0.05"></div>
+              <div class="field"><label for="editOut">源出点 (秒)</label><input id="editOut" type="number" min="0" step="0.05"></div>
+              <div class="field"><label for="editSpeed">倍速</label><input id="editSpeed" type="number" min="0.5" max="2" step="0.05"></div>
+            </div>
+            <div class="edit-readouts">
+              <div><span>成片时长</span><strong id="actualDuration">0.00 s</strong></div>
+              <div><span>素材总长</span><strong id="sourceDuration">0.00 s</strong></div>
+              <div><span>使用区间</span><strong id="sourceRange">…</strong></div>
+            </div>
+            <div class="field-row two">
+              <div class="field"><label for="editFraming">构图方式</label>
+                <select id="editFraming">
+                  <option value="crop">主体裁切 · 填满画幅</option>
+                  <option value="blur_pad">完整画面 · 模糊衬底</option>
+                </select>
+              </div>
+              <label class="check-control" for="editAudio"><input id="editAudio" type="checkbox"><span class="check-box"></span><span>保留本段原声</span></label>
+            </div>
+            <div id="focusBlock">
+              <div class="focus-head"><span>裁切焦点</span><button id="focusResetBtn" class="text-btn" type="button">回到中心</button></div>
+              <div class="field-row two">
+                <div class="field"><div class="label-row"><label for="editFx">水平 X</label><span class="tiny-count" id="fxValue">50%</span></div><input id="editFx" type="range" min="0" max="100" value="50" step="1"></div>
+                <div class="field"><div class="label-row"><label for="editFy">垂直 Y</label><span class="tiny-count" id="fyValue">50%</span></div><input id="editFy" type="range" min="0" max="100" value="50" step="1"></div>
+              </div>
+              <p class="hint">数值是主体在画面中的相对位置。主体偏左则减小 X；偏上则减小 Y。</p>
+            </div>
+          </div>
+
+          <div class="edit-divider"><span>检索候选</span></div>
+          <div class="candidates-heading">
+            <span>按文案匹配的素材片段</span><span id="scoreNow" class="score-badge">…</span>
+          </div>
+          <div id="candidateList" class="candidate-list"></div>
+
+          <div class="inspector-footer">
+            <button id="duplicateBtn" class="btn btn-ghost btn-sm" type="button">复制镜头</button>
+            <button id="deleteBtn" class="btn btn-danger btn-sm" type="button">删除镜头</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section id="finalShowcase" class="card final-showcase" hidden>
+      <div class="section-heading">
+        <div class="heading-group"><span class="section-no">★</span><h2 id="finalTitle">最终成片</h2><span class="sub-label">FINAL CUT</span></div>
+        <div class="final-actions">
+          <a id="finalVideoLink" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">单独打开 ↗</a>
+          <a id="finalReportLink" class="btn btn-ghost btn-sm" href="/download/final_report.md">验收报告</a>
+          <a id="finalDownloadLink" class="btn btn-ink btn-sm" href="/download/verification.json">验收数据 JSON</a>
+        </div>
+      </div>
+      <div class="final-grid">
+        <div class="final-player"><video id="finalVideo" controls playsinline preload="metadata"></video></div>
+        <div class="final-info" id="finalInfo"></div>
+      </div>
+    </section>
+
+    <section class="card actionbank-card" id="actionBankSection" hidden>
+      <div class="section-heading library-heading">
+        <div class="heading-group"><span class="section-no">A</span><h2>动作库</h2><span class="sub-label" id="actionBankCount">0 ACTIONS</span></div>
+        <div class="library-tools">
+          <label class="search-box"><span>⌕</span><input id="actionSearch" type="search" placeholder="检索动作、标签、描述…" autocomplete="off"></label>
+          <span id="actionCountShowing" class="hint"></span>
+          <a id="actionBankDoc" class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="/actions/action_bank.html">动作库 HTML ↗</a>
+          <a id="actionBankCsv" class="btn btn-ghost btn-sm" href="/download/action_bank.csv">动作表 CSV</a>
+        </div>
+      </div>
+      <p class="actionbank-intro" id="actionBankIntro">每个素材按动作拆开；每条动作留存起始 / 峰值 / 结束静帧与剪辑点。匹配以 A#### 动作单元为候选。</p>
+      <div id="actionBankGrid" class="actionbank-grid"></div>
+      <div id="actionBankEmpty" class="empty-state" hidden><strong>尚未拆解动作</strong><p>运行 <code>precut actions --project &lt;项目&gt;</code> 后再匹配。</p></div>
+    </section>
+
+    <section class="card library-card" id="librarySection">
+      <div class="section-heading library-heading">
+        <div class="heading-group"><span class="section-no">03</span><h2>素材库</h2><span class="sub-label" id="libraryCount">0 CLIPS</span></div>
+        <div class="library-tools">
+          <label class="search-box"><span>⌕</span><input id="librarySearch" type="search" placeholder="检索素材标题、标签、描述…" autocomplete="off"></label>
+          <span id="libraryCountShowing" class="hint"></span>
+        </div>
+      </div>
+      <div id="libraryTags" class="library-tags"></div>
+      <div id="libraryGrid" class="library-grid"></div>
+      <div id="libraryEmpty" class="empty-state" hidden><strong>素材库是空的</strong><p>用 <code>precut scan</code> 扫描本地视频，或用 <code>precut search-online</code> 检索在线素材。</p></div>
+    </section>
+
+    <footer class="page-footer">
+      <a id="hubLink" class="hub-back" href="#" hidden>← 项目入口</a>
+      <div class="footer-brand"><span class="brand-dot"></span>PreCut · 预剪台 <span class="footer-ver">v1.2.1</span></div>
+      <div class="footer-path" id="footerPath">仅本机 127.0.0.1 · 素材不上传</div>
+      <div class="footer-links"><a href="/storyboard.html" target="_blank" rel="noopener">打开分镜本</a><a href="/storyboard-image.png" target="_blank" rel="noopener">图片分镜 PNG</a><a href="/download/storyboard.csv">下载分镜表 CSV</a><a href="/download/subtitles.srt">SRT 字幕</a></div>
+    </footer>
+  </main>
+
+  <dialog id="stage1Dialog" class="modal">
+    <div class="modal-card stage1-modal">
+      <div class="modal-kicker"><span>STAGE 1 · IMAGE STORYBOARD</span><button class="dialog-x" id="closeStage1" type="button" aria-label="关闭">×</button></div>
+      <h2>确认图片分镜，进入阶段 2？</h2>
+      <p class="modal-lede">这次确认只代表<strong>图片分镜本定稿</strong>。确认后只会解锁阶段 2 的「生成动态预演」按钮，<strong>不会立刻渲染任何视频，也不会直接生成最终成片</strong>。动态预演仍需你单独点击生成并最终确认。</p>
+      <div id="stage1Summary" class="confirm-summary"></div>
+      <div id="stage1Warnings" class="confirm-warnings"></div>
+      <div class="field">
+        <label for="stage1Reviewer">图片分镜确认人 <i>必填 · 将写入 stage1_approval.json</i></label>
+        <input id="stage1Reviewer" type="text" maxlength="80" placeholder="例如：项目负责人 / 小明" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="stage1Note">确认备注 <i>可选</i></label>
+        <textarea id="stage1Note" rows="2" maxlength="1000" placeholder="例如：图片分镜已核对，可以进入动态预演。"></textarea>
+      </div>
+      <label class="confirm-check" for="stage1Check">
+        <input id="stage1Check" type="checkbox"><span class="check-box"></span>
+        <span>我已逐镜核对当前图片分镜本，确认进入阶段 2 动态预演；我了解此时不会生成任何视频成片。</span>
+      </label>
+      <div class="modal-actions">
+        <button id="cancelStage1" class="btn btn-ghost" type="button">返回再检查</button>
+        <button id="submitStage1" class="btn btn-accent" type="button">确认图片分镜 →</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="confirmDialog" class="modal">
+    <div class="modal-card">
+      <div class="modal-kicker"><span>FINAL CONFIRMATION</span><button class="dialog-x" id="closeConfirm" type="button" aria-label="关闭">×</button></div>
+      <h2>确认这版预剪，自动生成成片？</h2>
+      <p class="modal-lede">这是阶段 2 的最终确认：会绑定当前分镜与动态预演指纹，并立即按时间线自动剪辑、编码、验收。确认后如果再做手动修改，旧确认自动失效，需要回到阶段 1 重新确认，再次生成动态预演并最终确认。</p>
+      <div id="confirmSummary" class="confirm-summary"></div>
+      <div id="confirmWarnings" class="confirm-warnings"></div>
+      <div class="field">
+        <label for="reviewerInput">确认人 <i>必填 · 将写入 approval.json</i></label>
+        <input id="reviewerInput" type="text" maxlength="80" placeholder="例如：项目负责人 / 小明" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="confirmNote">确认备注 <i>可选</i></label>
+        <textarea id="confirmNote" rows="2" maxlength="1000" placeholder="例如：节奏与素材均已看，可以出片。"></textarea>
+      </div>
+      <label class="confirm-check" for="confirmCheck">
+        <input id="confirmCheck" type="checkbox"><span class="check-box"></span>
+        <span>我已审阅当前版本的动态预演，确认按此分镜生成最终成片。</span>
+      </label>
+      <div class="modal-actions">
+        <button id="cancelConfirm" class="btn btn-ghost" type="button">返回再检查</button>
+        <button id="submitConfirm" class="btn btn-accent" type="button">确认并自动剪辑 →</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="busy" class="busy-layer" hidden>
+    <div class="busy-card">
+      <span class="spinner" aria-hidden="true"></span>
+      <strong id="busyTitle">正在处理…</strong>
+      <small id="busyNote">请稍候，不要关闭本页</small>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+{
+  "clips": [
+    {
+      "filename": "city_sunrise.mp4",
+      "title": "合成演示｜城市日出",
+      "description": "合成插画，不是真实影像：黎明时分，多层城市天际线由浅紫、靛蓝渐变到暖橙与粉紫天空。金黄色太阳从楼群缺口缓缓升起，楼顶天线、水塔、飞鸟与薄云剪影点缀其上；大量暖黄、蜜桃和少量青蓝窗灯在破晓前后明暗变化，屋顶红色航标轻轻闪烁。右下角始终带有小型 SYNTHETIC DEMO 标识。",
+      "tags": ["城市", "日出", "天际线", "晨光", "窗灯", "云", "飞鸟", "屋顶航标", "暖橙天空", "薰衣草紫天空", "合成演示", "city", "sunrise", "skyline", "dawn", "window lights", "lavender sky", "orange sky", "birds", "clouds", "rooftop beacon", "2D animation", "synthetic demo"],
+      "duration": 8.0,
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 2.5,
+          "description": "深靛紫到淡紫的黎明天空里星点与薄云渐渐淡去，层叠的蓝紫色楼群中大量暖黄、橙色和青色窗灯亮着；金色太阳从楼群缺口后的地平线探出，粉橙霞光在楼宇间铺开，红色屋顶航标间歇闪烁。",
+          "tags": ["黎明前", "天空渐亮", "星点隐退", "楼群窗灯", "太阳初升", "city dawn", "windows", "first sunlight", "stars fading"]
+        },
+        {
+          "start": 2.5,
+          "end": 5.5,
+          "description": "太阳升到楼群上方，天空转为粉紫、蜜桃橙与薰衣草紫的渐变；远处云带缓缓横移，几只飞鸟掠过，窗灯逐渐稀疏并变暗，但高层建筑和前景屋顶仍留有暖黄与青蓝灯光，航标继续轻闪。",
+          "tags": ["太阳上升", "暖色天空", "薄云移动", "飞鸟", "窗灯减少", "sunrise", "pastel sky", "drifting clouds", "birds", "window lights fading"]
+        },
+        {
+          "start": 5.5,
+          "end": 8.0,
+          "description": "太阳升至亮粉紫与金色天空的醒目位置，暖橙光晕笼罩太阳周围；楼群窗灯比开场稀疏，仍保留零星暖灯与冷色窗光，水塔、天线、红色航标和缓慢飘移的云层一同迎来清晨。",
+          "tags": ["金色晨光", "高层天际线", "水塔与天线", "零星窗灯", "清晨", "golden morning", "skyline silhouette", "rooftop details", "last window lights"]
+        }
+      ]
+    },
+    {
+      "filename": "morning_coffee.mp4",
+      "title": "合成演示｜晨间咖啡",
+      "description": "合成插画，不是真实影像：暖米色墙面的室内，左侧格子木窗外可见青绿山丘、树丛与淡黄朝阳，米白薄窗帘垂在两侧。木桌上摊开奶油色笔记本，页上有不可辨读的细线笔迹和一枚心形涂鸦，旁边斜放青绿色钢笔；白瓷咖啡杯带蓝绿条纹，深棕咖啡上冒着热气，杯下有碟和勺柄。右侧红陶盆中的尖叶绿植轻轻摇摆，墙上挂着圆形植物纹饰盘，阳光束中浮尘微亮。右下角始终带有小型 SYNTHETIC DEMO 标识。",
+      "tags": ["早晨", "咖啡", "书桌", "笔记本", "钢笔", "蒸汽", "窗光", "盆栽", "绿植", "室内", "温馨", "合成演示", "morning coffee", "cozy desk", "notebook", "steam", "window light", "houseplant", "interior", "warm light", "2D illustration", "synthetic demo"],
+      "duration": 8.0,
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 2.5,
+          "description": "晨光从左侧木格窗洒入，照亮窗外山丘绿意、木桌和摊开的笔记本；白瓷咖啡杯上方升起缕缕热蒸汽，红陶盆中的尖叶绿植轻轻摆动，细小尘埃悬浮在斜射的暖光里。",
+          "tags": ["早晨", "窗光", "咖啡杯", "蒸汽", "笔记本", "盆栽", "morning light", "window", "coffee", "steam", "notebook", "plant"]
+        },
+        {
+          "start": 2.5,
+          "end": 5.5,
+          "description": "咖啡蒸汽继续盘旋上升，绿植叶片按节奏轻摆；斜射光束中的暖色浮尘缓缓漂移并明暗闪烁，桌面上的柔和亮斑与光束随之轻移，青绿色钢笔和奶油色纸页保持清晰。",
+          "tags": ["蒸汽袅袅", "叶片轻摆", "浮尘微光", "斜射光束", "晨间静物", "curling steam", "swaying leaves", "drifting dust", "window beam", "cozy still life"]
+        },
+        {
+          "start": 5.5,
+          "end": 8.0,
+          "description": "窗帘、木桌、杯碟与笔记本保持温暖构图，咖啡杯上方蒸汽仍清晰可见，植物叶片和光中浮尘持续轻动，木纹上的暖色反光与墙上圆盘一同构成宁静的晨间一角。",
+          "tags": ["咖啡热气", "绿植摆动", "浮尘", "木桌暖光", "宁静晨间", "steaming cup", "houseplant", "dust motes", "wooden desk", "quiet morning"]
+        }
+      ]
+    },
+    {
+      "filename": "rainy_street.mp4",
+      "title": "合成演示｜雨夜街角",
+      "description": "合成插画，不是真实影像：深蓝雨夜的城市街角，左侧是带青白条纹雨棚的暖黄橱窗和青色咖啡杯霓虹，右侧是粉紫条纹雨棚、紫粉橱窗和粉青面碗霓虹；楼上住家窗格、远处窄楼的彩色小窗和一串横跨街道的暖色灯泡点缀夜色。五把紫红、明黄、青绿、珊瑚和灰紫雨伞下的行人正在湿漉漉的街上走动，斜雨落下，路面的彩色倒影、水洼与不断扩散的雨点涟漪清晰可见。右下角始终带有小型 SYNTHETIC DEMO 标识。",
+      "tags": ["雨夜", "街角", "霓虹", "橱窗", "雨伞", "行人", "积水倒影", "涟漪", "串灯", "雨丝", "合成演示", "rainy night", "street corner", "neon sign", "storefront", "umbrellas", "pedestrians", "puddle reflections", "rain ripples", "string lights", "wet asphalt", "synthetic demo"],
+      "duration": 8.0,
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 2.5,
+          "description": "夜色中的街口，暖黄与粉紫两间橱窗亮着灯，咖啡杯与面碗霓虹图案发光；七盏串灯悬在楼宇之间，斜雨密集落下。五把不同颜色的雨伞下，行人缓慢走动，湿路面已有暖橙、粉青等彩色倒影和水洼。",
+          "tags": ["雨夜街角", "霓虹店面", "串灯", "雨伞", "斜雨", "积水倒影", "rainy night", "storefront", "neon sign", "umbrellas", "string lights", "wet street"]
+        },
+        {
+          "start": 2.5,
+          "end": 5.5,
+          "description": "雨伞随步伐上下轻摆、左右错开，黄伞向画面中部靠近；霓虹管明暗呼吸，斜雨穿过灯晕，积水里的同心涟漪不断扩散，暖橙与粉青色倒影在湿路面上随水纹弯曲晃动。",
+          "tags": ["雨伞移动", "霓虹闪烁", "雨滴涟漪", "灯光倒影", "雨中行人", "moving umbrellas", "neon flicker", "rain ripples", "reflections", "night walk"]
+        },
+        {
+          "start": 5.5,
+          "end": 8.0,
+          "description": "雨势保持，一串暖色灯泡轻轻摇晃；紫红、明黄与青绿雨伞继续在积水中移动，彩色倒影随水纹拉长弯曲，五把伞下的行人仍错落分布在街口，两间店铺的霓虹和暖光持续照亮湿润路面直到结尾。",
+          "tags": ["持续夜雨", "串灯摇晃", "雨伞行人", "涟漪与倒影", "霓虹余辉", "steady rain", "wet reflections", "umbrellas", "storefront glow", "night atmosphere"]
+        }
+      ]
+    },
+    {
+      "filename": "subway_train.mp4",
+      "title": "合成演示｜列车窗外",
+      "description": "合成插画，不是真实影像：从深青色列车车厢内望向一整面金属圆角大窗。上方有长条顶灯、横向扶手与五个轻轻摆动的奶白吊环；下方是铁锈橙色软垫长椅与隔缝，右侧座位放着墨绿小背包，两侧有金属立柱。窗外依次掠过金黄与绿色农田、红色谷仓、树丛围栏、亮着彩窗的乡村小镇楼群、米色红顶农舍、四叶风车、另一幢亮窗小楼和细杆暖光路灯，远处蓝灰山丘慢慢后移，淡金天空里有太阳和薄云。右下角始终带有小型 SYNTHETIC DEMO 标识。",
+      "tags": ["地铁", "列车", "车厢", "大车窗", "吊环", "长椅", "窗外风景", "乡村", "谷仓", "风车", "小镇", "田野", "合成演示", "subway train", "carriage interior", "large window", "hanging straps", "bench", "passing scenery", "countryside", "barn", "village", "windmill", "synthetic demo"],
+      "duration": 8.0,
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 2.5,
+          "description": "车厢内景稳定，五个奶白吊环随车轻摆，窗外近景的红谷仓、交叉木门、圆草垛、围栏、土路和树丛快速向后掠过，细杆路灯一盏盏滑过；远处蓝灰山丘与蓝天暖阳移动缓慢，窗玻璃上叠着淡淡的车厢反光。",
+          "tags": ["列车车厢", "吊环", "大车窗", "红谷仓", "田野", "路灯", "train interior", "hanging straps", "window view", "red barn", "countryside", "passing lights"]
+        },
+        {
+          "start": 2.5,
+          "end": 5.5,
+          "description": "红谷仓滑出左侧后，一组米棕、蓝灰与粉褐色的乡村小镇楼房从右侧进入并经过窗心，多层彩色亮窗清晰可见；金黄农田、树丛与弯曲土路随车行持续后退，吊环随颠簸轻晃，窗外暖光路灯仍一盏盏闪过。",
+          "tags": ["小镇楼群", "彩色亮窗", "树丛", "田野后移", "车窗穿行", "village buildings", "lit windows", "rolling fields", "passing town", "train window"]
+        },
+        {
+          "start": 5.5,
+          "end": 8.0,
+          "description": "小镇退向左侧，米色红顶农舍位于窗中，四叶风车、另一幢亮窗小楼与更多树丛随后从右侧进入并滑过；蓝灰山丘与淡金太阳仍在后景缓慢平移，吊环继续轻摆，暖光路灯与窗外田野一直延伸到片尾。",
+          "tags": ["农舍", "四叶风车", "亮窗小楼", "树丛路灯", "乡野尾声", "farmhouse", "windmill", "woodland", "passing scenery", "train carriage"]
+        }
+      ]
+    },
+    {
+      "filename": "mountain_sunrise.mp4",
+      "title": "合成演示｜山峦日出",
+      "description": "合成插画，不是真实影像：五层蓝紫到靛青的连绵山脊在晨光中层叠展开，远处四座高峰戴着折线状雪顶；山谷间漂着多条轻薄横向雾带，天空散布淡紫与淡金云朵和稀疏星点。金橙色太阳从远山后升起，把冷紫天空染成粉橙与金桃色，雪顶与山脊出现暖色边光。前景左右是深色山坡、雪顶松树剪影和少量草丛，四只小鸟斜斜飞过。右下角始终带有小型 SYNTHETIC DEMO 标识。",
+      "tags": ["高山", "日出", "山脉", "雪顶", "晨雾", "云", "松树", "飞鸟", "金色阳光", "自然风景", "合成演示", "mountain sunrise", "alpine", "layered ridges", "snowcaps", "drifting clouds", "valley mist", "pine silhouettes", "birds", "golden hour", "2D illustration", "synthetic demo"],
+      "duration": 8.0,
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 2.5,
+          "description": "靛蓝到紫色的冷调黎明，星点稀疏并逐渐隐去，五层山脊和谷间雾带清晰可见；四座主峰雪顶呈冷紫白色，金橙色日光在远山后积聚，太阳刚从山脊线后探出金边，薄云缓慢漂移。",
+          "tags": ["高山黎明", "层叠山脊", "雪顶", "谷雾", "星点", "薄云", "alpine dawn", "layered ridges", "snowcaps", "valley mist", "stars", "first light"]
+        },
+        {
+          "start": 2.5,
+          "end": 5.5,
+          "description": "金色太阳越过远山脊线稳步爬升，天空由紫蓝转为粉橙，雪顶被染成暖白与淡金色；山脊边沿出现暖色轮廓光，几条云雾带向两侧漂移，四只飞鸟向右上方滑翔，两侧松树剪影轻轻摆动。",
+          "tags": ["太阳升起", "粉橙天空", "雪顶暖光", "云雾漂移", "飞鸟", "rising sun", "peach sky", "warm rim light", "drifting mist", "birds"]
+        },
+        {
+          "start": 5.5,
+          "end": 8.0,
+          "description": "天空进入明亮清澈的粉金与淡橙晨光，太阳悬在层叠山脊上方；金桃色光晕染亮云层、雪顶和山谷雾带，近处深蓝山脊与两侧松树剪影层次更分明，飞鸟、薄云与松枝微摆延续至结尾。",
+          "tags": ["金橙晨光", "雪顶全景", "层叠山峦", "松林剪影", "云雾尾声", "golden sunrise", "alpine panorama", "pine silhouettes", "mountain layers", "morning glow"]
+        }
+      ]
+    },
+    {
+      "filename": "ocean_waves.mp4",
+      "title": "合成演示｜海浪沙滩",
+      "description": "合成插画，不是真实影像：晴朗的青蓝渐变天空下，暖白大太阳挂在右上方，远方海平线上是一座长着两棵棕榈的小岛。八道青绿波浪由远而近一卷卷涌向岸边，浪尖拖着乳白泡沫与碎泡；右侧海面闪烁碎金阳光，八只海鸥在天空扇翅飞过。底部是金黄色沙滩，有波动的湿沙线、泡沫边、沙纹、橙色海星和两枚扇贝，高处薄云缓缓漂移。右下角始终带有小型 SYNTHETIC DEMO 标识。",
+      "tags": ["海洋", "海浪", "沙滩", "日出", "海鸥", "太阳", "棕榈小岛", "海星", "贝壳", "泡沫", "夏日", "合成演示", "ocean waves", "sandy beach", "seagulls", "palm island", "sun glint", "foam", "starfish", "seashells", "summer", "2D illustration", "synthetic demo"],
+      "duration": 8.0,
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 2.5,
+          "description": "碧蓝晴空、暖白太阳和远处双椰小岛构成海平线，八只海鸥缓缓飞过上方；青绿海浪由远及近变换层次，乳白浪脊带着碎泡向沙滩推进，太阳在右侧海面洒下一串金色光斑，岸边泡沫来回冲刷湿沙。",
+          "tags": ["海滩全景", "青绿海水", "远岛棕榈", "海鸥", "太阳光斑", "沙滩", "sunny beach", "turquoise waves", "palm island", "gulls", "sun glints", "sandy shore"]
+        },
+        {
+          "start": 2.5,
+          "end": 5.5,
+          "description": "一层层波浪继续卷向浅滩，较近的浪带变宽变亮，白色泡沫线沿弯曲海岸推上退下并留下闪亮湿痕；八只海鸥自左向右扇翅滑翔，小岛椰叶、薄云与太阳光晕轻轻摆动，金色波光在浪间时明时暗。",
+          "tags": ["海浪推进", "白色浪脊", "湿沙与泡沫", "海鸥滑翔", "波光闪烁", "rolling surf", "foam crests", "wet sand", "flying gulls", "shimmering water"]
+        },
+        {
+          "start": 5.5,
+          "end": 8.0,
+          "description": "近景宽浪继续涌上沙滩，泡沫白边、气泡与湿沙反光在前景铺开；左下角橙色海星和右侧两枚贝壳点缀在沙纹间，太阳光斑仍在水面跳动，海鸥队列继续向右飞，小岛椰影与远处薄云构成明亮的夏日尾声。",
+          "tags": ["宽浪拍岸", "沙滩细节", "海星贝壳", "泡沫气泡", "夏日海景", "shore break", "sand ripples", "starfish", "seashells", "bubbles", "bright summer coast"]
+        }
+      ]
+    },
+    {
+      "filename": "night_city.mp4",
+      "title": "合成演示｜星月夜城",
+      "description": "合成插画，不是真实影像：深靛蓝到紫色的星空下，一轮带环形山斑纹的奶油色满月悬在右上方，薄云缓移，繁星闪烁。层叠楼群的暖黄、青蓝和粉色窗灯分批亮灭，左侧高楼顶有粉青霓虹牌；左前景立着三灯位交通信号灯，下方深色多车道路面有红尾灯与金色头灯拖出的光带，人行道边立着暖光路灯，塔顶红色航标轻闪。约 4.4–5.1 秒一道流星划过天空。右下角始终带有小型 SYNTHETIC DEMO 标识。",
+      "tags": ["城市", "夜景", "满月", "星空", "流星", "亮窗", "霓虹牌", "交通信号灯", "车灯光轨", "屋顶航标", "夜晚", "合成演示", "night city", "full moon", "starry sky", "shooting star", "lit windows", "neon sign", "traffic signal", "light trails", "rooftop beacon", "2D illustration", "synthetic demo"],
+      "duration": 8.0,
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 2.55,
+          "description": "深蓝夜空布满闪烁星点，右上方满月散发奶油色光晕，四片薄云缓慢漂移；层叠楼群的暖黄、青蓝、粉红窗灯错落明灭，左前景信号灯亮红灯，楼顶粉色霓虹牌与两处红色航标闪烁，下方红色尾灯和金色头灯在深色路面上拖出流动光带。",
+          "tags": ["星空", "满月", "城市夜景", "亮窗", "红灯", "车灯光轨", "neon night city", "starry sky", "full moon", "lit windows", "red signal", "traffic light trails"]
+        },
+        {
+          "start": 2.55,
+          "end": 6.15,
+          "description": "交通灯在 2.55 秒由红转绿，双向车流的光带继续滑动，暖黄、青蓝与粉色窗灯分批亮灭；粉色屋顶霓虹牌和塔顶航标脉动，四片薄云缓缓横移；约 4.4–5.1 秒一颗细长流星从上空划过，星星持续闪烁。",
+          "tags": ["绿灯", "车流", "流星", "窗灯明灭", "满月繁星", "green light", "traffic flow", "shooting star", "twinkling windows", "starry night"]
+        },
+        {
+          "start": 6.15,
+          "end": 8.0,
+          "description": "6.15 秒信号灯变为黄灯，7.15 秒重新转红；流星已经消失，满月和闪烁繁星仍守在夜空，窗灯与屋顶霓虹继续明暗变化，两处红色航标、粉色霓虹牌和下方流动的车灯光带陪伴夜景收尾，薄云缓缓飘过。",
+          "tags": ["黄灯转红", "车灯光带", "霓虹与窗灯", "星月收尾", "night conclusion", "amber to red", "traffic trails", "neon windows", "moonlit skyline"]
+        }
+      ]
+    },
+    {
+      "filename": "forest_sunlight.mp4",
+      "title": "合成演示｜林间晨光",
+      "description": "合成插画，不是真实影像：晨雾般的青绿森林里，深绿、墨绿和带暖光的浅绿树冠在顶部层叠，前后多排高树干向远处渐隐。右上方叶隙间透出金白色太阳，五道宽窄不同的斜射光柱穿过林间，在苔藓地面和弯曲土路上留下暖色光斑。前景是深绿蕨类与带高光的叶丛，空中飘着大量金色花粉微尘，多片橙黄、金棕和橄榄绿的叶子翻转着缓缓飘落；远处有细碎野花、草丛与石块。右下角始终带有小型 SYNTHETIC DEMO 标识。",
+      "tags": ["森林", "阳光", "树木", "树冠", "光柱", "蕨类", "花粉", "落叶", "土路", "薄雾", "清晨", "合成演示", "forest sunlight", "layered trees", "canopy", "sunbeams", "ferns", "pollen", "falling leaves", "footpath", "mist", "2D illustration", "synthetic demo"],
+      "duration": 8.0,
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 2.5,
+          "description": "多层翠绿树冠与高大树干围出一片林间空地，右上方叶隙中的金白太阳洒下数道斜光；弯曲土路、苔藓地面和前景蕨叶被暖光斑点点亮，金色花粉漂浮在光柱中，几片橙黄叶已开始翻转下落。",
+          "tags": ["森林晨光", "层叠树干", "树冠", "斜射光柱", "土路", "花粉", "forest morning", "layered trees", "sunbeams", "dirt path", "pollen", "ferns"]
+        },
+        {
+          "start": 2.5,
+          "end": 5.5,
+          "description": "林间光柱缓缓明暗起伏，太阳光晕与地面光斑随之轻轻呼吸；花粉微尘在光束中漂移闪烁，橙黄、金棕和橄榄绿叶片翻转着从上方滑落，前景蕨丛与远处野花草丛保持清晰层次，薄雾笼罩在树干之间。",
+          "tags": ["光柱呼吸", "花粉微尘", "落叶", "蕨类前景", "林间薄雾", "glowing rays", "drifting pollen", "falling leaves", "fern foreground", "forest haze"]
+        },
+        {
+          "start": 5.5,
+          "end": 8.0,
+          "description": "斜射光柱与光斑继续明暗闪动，金黄色、橙色和橄榄绿叶片继续横掠光柱、翻转下沉，细小金色颗粒如微尘般在太阳周围散开；深绿蕨丛、高树干、弯曲土路与右上金白太阳保持完整构图，薄雾与暖光延续至结尾。",
+          "tags": ["阳光闪烁", "落叶飘散", "花粉微光", "完整森林构图", "warm ending", "sunlit canopy", "tumbling leaves", "pollen sparkles", "fern and path", "golden forest"]
+        }
+      ]
+    }
+  ]
+}
